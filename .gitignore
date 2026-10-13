@@ -43,7 +43,8 @@ Default.sfx
 /KeyStore/
 
 #Codewhale
-.codewhale/
+.codewhale/*
+!.codewhale/skills/
 cw.sh
 cw*.sh
 buffer.txt
