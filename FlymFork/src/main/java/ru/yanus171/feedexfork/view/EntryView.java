@@ -63,7 +63,7 @@ import ru.yanus171.feedexfork.utils.PrefUtils;
 import ru.yanus171.feedexfork.utils.UiUtils;
 
 public abstract class EntryView {
-    protected double mScrollPartY = -1;
+    public double mScrollPartY = -1;
     public Cursor mCursor = null;
     public String mTitle = "";
     public static final String TAG = "EntryView";
@@ -122,7 +122,7 @@ public abstract class EntryView {
     protected abstract void ScrollTo( int y, boolean smooth );
     public abstract void longClickOnBottom();
     public abstract void scrollOneScreen(int direction);
-    protected abstract double GetViewScrollPartY();
+    public abstract double GetViewScrollPartY();
 
     public void SaveScrollPos() {
         if ( !mContentWasLoaded )
@@ -514,7 +514,7 @@ public abstract class EntryView {
     protected void setupButtonLongClickAction(int viewId, View.OnClickListener click ) {
         mEntryFragment.mControlPanel.setupButtonLongClickAction( viewId, click );
     }
-    protected void EndStatus() {
+    public void EndStatus() {
         synchronized (this) {
             if (mStatus != 0)
                 Status().End(mStatus);
@@ -546,7 +546,7 @@ public abstract class EntryView {
         }
     }
 
-    protected void Log( String text ) {
+    public void Log( String text ) {
         String title = mTitle;
         if ( title.length() > 10 )
             title = mTitle.substring( 0, 10 );

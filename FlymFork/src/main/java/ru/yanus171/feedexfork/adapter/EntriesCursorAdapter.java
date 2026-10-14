@@ -80,9 +80,9 @@ import static ru.yanus171.feedexfork.view.AppSelectPreference.GetShowInBrowserIn
 import static ru.yanus171.feedexfork.view.MenuItem.ShowMenu;
 import static ru.yanus171.feedexfork.view.WebEntryContent.getAlign;
 import static ru.yanus171.feedexfork.view.WebEntryContent.isTextRTL;
-import static ru.yanus171.feedexfork.view.WebEntryView.OpenImage;
-import static ru.yanus171.feedexfork.view.WebEntryView.ShowImageMenu;
-import static ru.yanus171.feedexfork.view.WebEntryView.ShowLinkMenu;
+import static ru.yanus171.feedexfork.view.WebEntryActions.OpenImage;
+import static ru.yanus171.feedexfork.view.WebEntryActions.ShowImageMenu;
+import static ru.yanus171.feedexfork.view.WebEntryActions.ShowLinkMenu;
 import static ru.yanus171.feedexfork.view.WebViewExtended.mImageDownloadObservable;
 
 import android.annotation.SuppressLint;
@@ -166,6 +166,7 @@ import ru.yanus171.feedexfork.utils.Theme;
 import ru.yanus171.feedexfork.utils.UiUtils;
 import ru.yanus171.feedexfork.view.EntryView;
 import ru.yanus171.feedexfork.view.MenuItem;
+import ru.yanus171.feedexfork.view.WebEntryActions;
 import ru.yanus171.feedexfork.view.WebEntryView;
 
 public class EntriesCursorAdapter extends ResourceCursorAdapter {
@@ -974,7 +975,7 @@ public class EntriesCursorAdapter extends ResourceCursorAdapter {
             synchronized ( this ) {
                 mIsLoaded = true;
             }
-            WebEntryView.NotifyToUpdate( mID, mLink, false );
+            WebEntryActions.NotifyToUpdate( mID, mLink, false );
         }
         private String removeLast(String string, String from) {
             int lastIndex = string.lastIndexOf(from);

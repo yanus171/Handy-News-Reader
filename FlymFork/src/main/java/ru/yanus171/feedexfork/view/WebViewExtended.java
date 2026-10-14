@@ -49,9 +49,9 @@ import static ru.yanus171.feedexfork.service.FetcherService.Status;
 import static ru.yanus171.feedexfork.utils.PrefUtils.isArticleTapEnabledTemp;
 import static ru.yanus171.feedexfork.view.AppSelectPreference.GetShowInBrowserIntent;
 import static ru.yanus171.feedexfork.view.EntryView.TAP_TIMEOUT;
-import static ru.yanus171.feedexfork.view.WebEntryView.OpenImage;
-import static ru.yanus171.feedexfork.view.WebEntryView.ShowImageMenu;
-import static ru.yanus171.feedexfork.view.WebEntryView.ShowLinkMenu;
+import static ru.yanus171.feedexfork.view.WebEntryActions.OpenImage;
+import static ru.yanus171.feedexfork.view.WebEntryActions.ShowImageMenu;
+import static ru.yanus171.feedexfork.view.WebEntryActions.ShowLinkMenu;
 
 import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;

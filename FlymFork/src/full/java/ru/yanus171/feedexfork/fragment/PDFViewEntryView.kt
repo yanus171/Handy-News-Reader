@@ -31,7 +31,7 @@ import ru.yanus171.feedexfork.utils.PrefUtils
 import ru.yanus171.feedexfork.utils.PrefUtils.STATE_IMAGE_WHITE_BACKGROUND
 import ru.yanus171.feedexfork.utils.UiUtils
 import ru.yanus171.feedexfork.view.EntryView
-import ru.yanus171.feedexfork.view.WebEntryView.ShowLinkMenu
+import ru.yanus171.feedexfork.view.WebEntryActions.ShowLinkMenu
 
 class PDFViewEntryView(fragment: EntryFragment, private val mContainer: ViewGroup, entryID: Long, position: Int) : EntryView(fragment, entryID, position)
 {

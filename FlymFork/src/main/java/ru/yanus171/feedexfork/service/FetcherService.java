@@ -197,6 +197,7 @@ import ru.yanus171.feedexfork.utils.NetworkUtils;
 import ru.yanus171.feedexfork.utils.PrefUtils;
 import ru.yanus171.feedexfork.utils.UiUtils;
 import ru.yanus171.feedexfork.view.StatusText;
+import ru.yanus171.feedexfork.view.WebEntryActions;
 import ru.yanus171.feedexfork.view.WebEntryView;
 
 @SuppressLint("Range")
@@ -1301,7 +1302,7 @@ public class FetcherService extends IntentService {
                 executor.shutdown();
             }
             if ( downloadedCount > 0 )
-                WebEntryView.NotifyToUpdate( entryId, entryLink, false );
+                WebEntryActions.NotifyToUpdate( entryId, entryLink, false );
         } catch ( Exception e ) {
             obs.SetError(null, "", String.valueOf(entryId), e);
         } finally {

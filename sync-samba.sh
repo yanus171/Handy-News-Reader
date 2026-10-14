@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 #/data/data/com.termux/files/usr/bin/bash
+=======
+#!/data/data/com.termux/files/usr/bin/bash
+>>>>>>> 68d0cb4c (sync-samba)
 
 # ===== НАСТРОЙКИ =====
 REMOTE="samba"
@@ -94,8 +98,11 @@ rclone sync "$LOCAL_PATH" "$REMOTE:$REMOTE_PATH" \
     --verbose \
     --progress \
     --checkers=32 \
+<<<<<<< HEAD
     --modify-window=2s \
     --checksum \
+=======
+>>>>>>> 68d0cb4c (sync-samba)
     --exclude ".DS_Store" \
     --exclude "Thumbs.db" \
     --exclude "*.tmp" \
