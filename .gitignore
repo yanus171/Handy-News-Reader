@@ -49,3 +49,5 @@ cw.sh
 cw*.sh
 buffer.txt
 Temp
+sync*.sh
+br.br
