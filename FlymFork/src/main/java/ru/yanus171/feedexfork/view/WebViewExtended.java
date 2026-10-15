@@ -45,9 +45,7 @@
 package ru.yanus171.feedexfork.view;
 
 import static ru.yanus171.feedexfork.service.FetcherService.Status;
-import static ru.yanus171.feedexfork.utils.PrefUtils.isArticleTapEnabledTemp;
 import static ru.yanus171.feedexfork.view.AppSelectPreference.GetShowInBrowserIntent;
-import static ru.yanus171.feedexfork.view.EntryView.TAP_TIMEOUT;
 import static ru.yanus171.feedexfork.view.WebEntryActions.OpenImage;
 import static ru.yanus171.feedexfork.view.WebEntryActions.ShowImageMenu;
 import static ru.yanus171.feedexfork.view.WebEntryActions.ShowLinkMenu;
@@ -62,7 +60,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Message;
 import android.util.AttributeSet;
-import android.view.MotionEvent;
 import android.view.View;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -121,6 +118,7 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
     private WebViewClientController mWebViewClientController;
     private WebChromeClientController mWebChromeClientController;
     private WebViewScrollController mScrollController;
+    private WebViewTouchHandler mTouchHandler;
 
     public WebViewExtended( Context context, WebEntryView entryView ) {
         super(context);
@@ -129,6 +127,7 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
         mWebViewClientController = new WebViewClientController(this);
         mWebChromeClientController = new WebChromeClientController(this);
         mScrollController = new WebViewScrollController(this);
+        mTouchHandler = new WebViewTouchHandler(this);
         init();
     }
 
@@ -187,7 +186,7 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
 
         mWebViewClientController.setup();
 
-        setupOnTouchListener();
+        mTouchHandler.setup();
 
 //        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
 //            postVisualStateCallback(1, new VisualStateCallback() {
@@ -201,44 +200,6 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
         timer.End();
     }
 
-    private void setupOnTouchListener() {
-        setOnTouchListener(new OnTouchListener() {
-            private float mPressedY;
-            private float mPressedX;
-
-            @SuppressLint("ClickableViewAccessibility")
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                if ( mEntryView.mEntryFragment == null )
-                    return false;
-                mEntryView.mEntryFragment.mAnchor = "";
-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    mPressedX = event.getX();
-                    mPressedY = event.getY();
-                    mPressedTime = System.currentTimeMillis();
-                    //Log.v( TAG, "ACTION_DOWN mPressedTime=" + mPressedTime );
-                } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
-                    if (Math.abs(event.getX() - mPressedX) > TOUCH_PRESS_POS_DELTA ||
-                            Math.abs(event.getY() - mPressedY) > TOUCH_PRESS_POS_DELTA) {
-                        mPressedTime = 0;
-                        mMovedTime = System.currentTimeMillis();
-                    }
-                } else if (event.getAction() == MotionEvent.ACTION_UP) {
-                    //Log.v( TAG, "ACTION_DOWN time delta=" + ( System.currentTimeMillis() - mPressedTime ) );
-                    if ( System.currentTimeMillis() - mPressedTime < TAP_TIMEOUT &&
-                            Math.abs(event.getX() - mPressedX) < TOUCH_PRESS_POS_DELTA &&
-                            Math.abs(event.getY() - mPressedY) < TOUCH_PRESS_POS_DELTA &&
-                            System.currentTimeMillis() - mLastTimeScrolled > 500 &&
-                            isArticleTapEnabledTemp() &&
-                            !mEntryView.mEntryFragment.getEntryActivity().mHasSelection) {
-                        mHandler.sendEmptyMessageDelayed(CLICK_ON_WEBVIEW, 0);
-                        mHandler.sendEmptyMessageDelayed(TOGGLE_TAP_ZONE_VISIBIILTY, 150);
-                    }
-                }
-                return false;
-            }
-        });
-    }
 
 
 
@@ -246,11 +207,19 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
     private final ArticleJsBridge mInjectedJSObject = new ArticleJsBridge(this);
     private final ImageDownloadJsBridge mImageDownloadObject = new ImageDownloadJsBridge(this);
     private EntryViewManager mEntryViewMgr;
-    private long mPressedTime = 0;
+    long mPressedTime = 0;
     long mMovedTime = 0;
 
     public void setListener(EntryViewManager manager) {
         mEntryViewMgr = manager;
+    }
+
+    void postClickOnWebViewDelayed(long delayMs) {
+        mHandler.sendEmptyMessageDelayed(CLICK_ON_WEBVIEW, delayMs);
+    }
+
+    void postToggleTapZoneDelayed(long delayMs) {
+        mHandler.sendEmptyMessageDelayed(TOGGLE_TAP_ZONE_VISIBIILTY, delayMs);
     }
 
 
