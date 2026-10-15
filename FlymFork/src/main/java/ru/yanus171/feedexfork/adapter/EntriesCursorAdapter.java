@@ -83,7 +83,7 @@ import static ru.yanus171.feedexfork.view.WebEntryContent.isTextRTL;
 import static ru.yanus171.feedexfork.view.WebEntryActions.OpenImage;
 import static ru.yanus171.feedexfork.view.WebEntryActions.ShowImageMenu;
 import static ru.yanus171.feedexfork.view.WebEntryActions.ShowLinkMenu;
-import static ru.yanus171.feedexfork.view.WebViewExtended.mImageDownloadObservable;
+import static ru.yanus171.feedexfork.view.ImageDownloadNotifier.mImageDownloadObservable;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;

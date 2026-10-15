@@ -14,7 +14,7 @@
  * GNU General Public License for more details.
  * <p/>
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program.  If not, see <http://www.gnu.org/licenses/\>.
  * <p/>
  * <p/>
  * Some parts of this software are based on "Sparse rss" under the MIT license (see
@@ -67,7 +67,6 @@ import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
-import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -78,8 +77,6 @@ import org.jsoup.Jsoup;
 
 import java.net.URLDecoder;
 import java.util.Date;
-import java.util.HashMap;
-import java.util.Observable;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -93,7 +90,7 @@ import ru.yanus171.feedexfork.utils.Theme;
 import ru.yanus171.feedexfork.utils.Timer;
 import ru.yanus171.feedexfork.utils.UiUtils;
 
-public class WebViewExtended extends WebView implements Handler.Callback {
+public class WebViewExtended extends WebView implements Handler.Callback, JsBridgeHost {
 
     static final String TEXT_HTML = "text/html";
     public static final String NO_MENU = "NO_MENU_";
@@ -124,11 +121,12 @@ public class WebViewExtended extends WebView implements Handler.Callback {
     public WebEntryView mEntryView = null;
     public Runnable mScrollChangeListener = null;
 
-    private final AnchorNavigationObject mAnchorNavigationObject = new AnchorNavigationObject();
+    private AnchorNavigationJsBridge mAnchorNavigationObject;
 
     public WebViewExtended( Context context, WebEntryView entryView ) {
         super(context);
         mEntryView = entryView;
+        mAnchorNavigationObject = new AnchorNavigationJsBridge(entryView);
         init();
     }
 
@@ -172,7 +170,7 @@ public class WebViewExtended extends WebView implements Handler.Callback {
         addJavascriptInterface(mAnchorNavigationObject, "anchorNav"); // Add this
         //if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
         //    setNestedScrollingEnabled(true);
-        
+
         setupWebChromeClient();
 
         setOnLongClickListener(view -> {
@@ -184,7 +182,7 @@ public class WebViewExtended extends WebView implements Handler.Callback {
             }
             return false;
         });
-        
+
         setupWebViewClient();
 
         setupOnTouchListener();
@@ -199,23 +197,6 @@ public class WebViewExtended extends WebView implements Handler.Callback {
 //        }
         //setNestedScrollingEnabled( true );
         timer.End();
-    }
-
-    private class AnchorNavigationObject {
-        @Override
-        @JavascriptInterface
-        public String toString() {
-            return "anchorNav";
-        }
-
-        @JavascriptInterface
-        public void onAnchorClick(String anchor) {
-            // Called from JavaScript when an anchor is clicked
-            if (!anchor.isEmpty()) {
-                // Save current position before navigating to anchor
-                UiUtils.RunOnGuiThread(() -> mEntryView.AddNavigationHistoryStep());
-            }
-        }
     }
 
     private void setupOnTouchListener() {
@@ -240,14 +221,6 @@ public class WebViewExtended extends WebView implements Handler.Callback {
                         mPressedTime = 0;
                         mMovedTime = System.currentTimeMillis();
                     }
-//                    final int scrollDelta = (int) (event.getY() - mPressedY);
-//                    if ( Math.abs( scrollDelta ) > 50  ) {
-////                        if ( scrollDelta > 0)
-////                            mActivity.getSupportActionBar().show();
-////                        else
-////                            mActivity.mToolbar.hide();
-//                        mActivity.mToolbar.getLayoutParams().height = scrollDelta ;
-//                    }
                 } else if (event.getAction() == MotionEvent.ACTION_UP) {
                     //Log.v( TAG, "ACTION_DOWN time delta=" + ( System.currentTimeMillis() - mPressedTime ) );
                     if ( System.currentTimeMillis() - mPressedTime < TAP_TIMEOUT &&
@@ -255,10 +228,7 @@ public class WebViewExtended extends WebView implements Handler.Callback {
                             Math.abs(event.getY() - mPressedY) < TOUCH_PRESS_POS_DELTA &&
                             System.currentTimeMillis() - mLastTimeScrolled > 500 &&
                             isArticleTapEnabledTemp() &&
-                            //EntryActivity.GetIsActionBarHidden() &&
                             !mEntryView.mEntryFragment.getEntryActivity().mHasSelection) {
-                        //final HitTestResult hr = getHitTestResult();
-                        //Log.v( TAG, "HitTestResult type=" + hr.getType() + ", extra=" + hr.getExtra()  );
                         mHandler.sendEmptyMessageDelayed(CLICK_ON_WEBVIEW, 0);
                         mHandler.sendEmptyMessageDelayed(TOGGLE_TAP_ZONE_VISIBIILTY, 150);
                     }
@@ -280,7 +250,7 @@ public class WebViewExtended extends WebView implements Handler.Callback {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, final String url) {
-                DoNotShowMenu(true);
+                doNotShowMenu(true);
                 if ( System.currentTimeMillis() - mMovedTime < MOVE_TIMEOUT  )
                     return true;
 
@@ -355,7 +325,7 @@ public class WebViewExtended extends WebView implements Handler.Callback {
                         ScheduleScrollTo(view, new Date().getTime());
                     }
                 } else
-                    DoNotShowMenu(false);
+                    doNotShowMenu(false);
                 if ( !mEntryView.mEntryFragment.isCurrentPage( mEntryView.mPosition ) )
                     mEntryView.EndStatus();
             }
@@ -485,9 +455,8 @@ public class WebViewExtended extends WebView implements Handler.Callback {
 
     private static final long MOVE_TIMEOUT = 800;
 
-    private final JavaScriptObject mInjectedJSObject = new JavaScriptObject();
-    private final ImageDownloadJavaScriptObject mImageDownloadObject = new ImageDownloadJavaScriptObject();
-    public static final ImageDownloadObservable mImageDownloadObservable = new ImageDownloadObservable();
+    private final ArticleJsBridge mInjectedJSObject = new ArticleJsBridge(this);
+    private final ImageDownloadJsBridge mImageDownloadObject = new ImageDownloadJsBridge(this);
     private EntryViewManager mEntryViewMgr;
     private long mPressedTime = 0;
     private long mMovedTime = 0;
@@ -532,18 +501,22 @@ public class WebViewExtended extends WebView implements Handler.Callback {
     }
 
 
-    static int NOTIFY_OBSERVERS_DELAY_MS = 1000;
+    @Override
+    public void doNotShowMenu(boolean hideTapZones) {
+        mHandler.sendEmptyMessage(CLICK_ON_URL);
+        if ( hideTapZones )
+            mHandler.removeMessages( TOGGLE_TAP_ZONE_VISIBIILTY );
+        mEntryView.mEntryFragment.getActivity().closeOptionsMenu();
+    }
 
+    @Override
+    public EntryViewManager getEntryViewManager() {
+        return mEntryViewMgr;
+    }
 
-    static HashMap<Long, Long> mLastNotifyObserversTime = new HashMap<>();
-    static HashMap<Long, Boolean> mLastNotifyObserversScheduled = new HashMap<>();
-
-    static void ScheduledNotifyObservers(final long entryId, final String entryLink) {
-        mLastNotifyObserversTime.put(entryId, new Date().getTime());
-        if (!mLastNotifyObserversScheduled.containsKey(entryId)) {
-            mLastNotifyObserversScheduled.put(entryId, true);
-            UiUtils.RunOnGuiThread(new ScheduledEntryNotifyObservers(entryId, entryLink), NOTIFY_OBSERVERS_DELAY_MS);
-        }
+    @Override
+    public WebEntryView getEntryView() {
+        return mEntryView;
     }
 
 
@@ -573,92 +546,6 @@ public class WebViewExtended extends WebView implements Handler.Callback {
         void downloadAllImages();
     }
 
-    private class JavaScriptObject {
-        @Override
-        @JavascriptInterface
-        public String toString() {
-            return "injectedJSObject";
-        }
-
-        @JavascriptInterface
-        public void onClickOriginalText() {
-            DoNotShowMenu(true);
-            mEntryViewMgr.onClickOriginalText();
-        }
-
-        @JavascriptInterface
-        public void onClickFullText() {
-            DoNotShowMenu(true);
-            mEntryViewMgr.onClickFullText();
-        }
-
-        @JavascriptInterface
-        public void onClickEnclosure() {
-            DoNotShowMenu(true);
-            mEntryViewMgr.onClickEnclosure();
-        }
-
-        @JavascriptInterface
-        public void onReloadFullText() {
-            DoNotShowMenu(true);
-            mEntryViewMgr.onReloadFullText();
-        }
-
-        @JavascriptInterface
-        public void onClose() {
-            DoNotShowMenu(true);
-            mEntryViewMgr.onClose();
-        }
-    }
-
-    private void DoNotShowMenu( boolean hideTapZones  ) {
-        mHandler.sendEmptyMessage(CLICK_ON_URL);
-        if ( hideTapZones )
-            mHandler.removeMessages( TOGGLE_TAP_ZONE_VISIBIILTY );
-        mEntryView.mEntryFragment.getActivity().closeOptionsMenu();
-    }
-
-    private class ImageDownloadJavaScriptObject {
-        @Override
-        @JavascriptInterface
-        public String toString() {
-            return "ImageDownloadJavaScriptObject";
-        }
-
-        @JavascriptInterface
-        public void downloadImage(String url) {
-            DoNotShowMenu(true);
-            mEntryViewMgr.downloadImage(url);
-        }
-
-        @JavascriptInterface
-        public void downloadNextImages() {
-            DoNotShowMenu(true);
-            mEntryViewMgr.downloadNextImages();
-
-        }
-
-        @JavascriptInterface
-        public void downloadAllImages() {
-            DoNotShowMenu(true);
-            mEntryViewMgr.downloadAllImages();
-
-        }
-
-        @JavascriptInterface
-        public void openTagMenu(String className, String baseUrl, String paramValue) {
-            DoNotShowMenu(true);
-            mEntryViewMgr.openTagMenu(className, baseUrl, paramValue);
-        }
-    }
-
-    public static class ImageDownloadObservable extends Observable {
-        @Override
-        public boolean hasChanged() {
-            return true;
-        }
-    }
-
 
     public double GetContentHeight() {
         return getContentHeight() * getScale();
@@ -685,29 +572,4 @@ public class WebViewExtended extends WebView implements Handler.Callback {
     int getPageCount() {
         return (int) (GetContentHeight() / getPageHeight());
     }
-
-
 }
-
-class ScheduledEntryNotifyObservers implements Runnable {
-    private final String mLink;
-    private long mId = 0;
-
-    public ScheduledEntryNotifyObservers(long id, String link ) {
-        mId = id;
-        mLink = link;
-    }
-
-    @Override
-    public void run() {
-        WebViewExtended.mLastNotifyObserversScheduled.remove( mId );
-        //Dog.v( EntryView.TAG,"ScheduledNotifyObservers() run");
-        if (new Date().getTime() - WebViewExtended.mLastNotifyObserversTime.get( mId ) > WebViewExtended.NOTIFY_OBSERVERS_DELAY_MS)
-            WebViewExtended.mImageDownloadObservable.notifyObservers(new Entry(mId, mLink, false) );
-        else
-            WebViewExtended.ScheduledNotifyObservers( mId, mLink );
-    }
-
-}
-
-

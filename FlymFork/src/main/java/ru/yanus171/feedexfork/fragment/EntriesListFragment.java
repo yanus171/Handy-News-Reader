@@ -59,7 +59,7 @@ import static ru.yanus171.feedexfork.utils.PrefUtils.SHOW_PROGRESS_INFO;
 import static ru.yanus171.feedexfork.utils.StringUtils.DATE_FORMAT;
 import static ru.yanus171.feedexfork.utils.UiUtils.CreateTextView;
 import static ru.yanus171.feedexfork.view.EntryView.LoadIcon;
-import static ru.yanus171.feedexfork.view.WebViewExtended.mImageDownloadObservable;
+import static ru.yanus171.feedexfork.view.ImageDownloadNotifier.mImageDownloadObservable;
 
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;

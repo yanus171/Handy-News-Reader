@@ -45,7 +45,7 @@ public final class WebEntryActions {
     public static void NotifyToUpdate(final long entryId, final String entryLink, final boolean restorePosition) {
         UiUtils.RunOnGuiThread(() -> {
             Dog.v(EntryView.TAG, String.format("NotifyToUpdate( %d )", entryId));
-            WebViewExtended.mImageDownloadObservable.notifyObservers(new Entry(entryId, entryLink, restorePosition));
+            ImageDownloadNotifier.mImageDownloadObservable.notifyObservers(new Entry(entryId, entryLink, restorePosition));
         }, 0);//NOTIFY_OBSERVERS_DELAY_MS);
     }
 
