@@ -44,7 +44,6 @@
 
 package ru.yanus171.feedexfork.view;
 
-import static ru.yanus171.feedexfork.activity.BaseActivity.PAGE_SCROLL_DURATION_MSEC;
 import static ru.yanus171.feedexfork.service.FetcherService.Status;
 import static ru.yanus171.feedexfork.utils.PrefUtils.isArticleTapEnabledTemp;
 import static ru.yanus171.feedexfork.view.AppSelectPreference.GetShowInBrowserIntent;
@@ -53,7 +52,6 @@ import static ru.yanus171.feedexfork.view.WebEntryActions.OpenImage;
 import static ru.yanus171.feedexfork.view.WebEntryActions.ShowImageMenu;
 import static ru.yanus171.feedexfork.view.WebEntryActions.ShowLinkMenu;
 
-import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -66,7 +64,6 @@ import android.os.Message;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.animation.AccelerateDecelerateInterpolator;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -116,13 +113,14 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
 
     private final Handler mHandler = new Handler(this);
     public double mLastContentHeight = 0;
-    private long mLastTimeScrolled = 0;
+    long mLastTimeScrolled = 0;
     public WebEntryView mEntryView = null;
     public Runnable mScrollChangeListener = null;
 
     private AnchorNavigationJsBridge mAnchorNavigationObject;
     private WebViewClientController mWebViewClientController;
     private WebChromeClientController mWebChromeClientController;
+    private WebViewScrollController mScrollController;
 
     public WebViewExtended( Context context, WebEntryView entryView ) {
         super(context);
@@ -130,6 +128,7 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
         mAnchorNavigationObject = new AnchorNavigationJsBridge(entryView);
         mWebViewClientController = new WebViewClientController(this);
         mWebChromeClientController = new WebChromeClientController(this);
+        mScrollController = new WebViewScrollController(this);
         init();
     }
 
@@ -273,20 +272,12 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
     }
 
     void ScrollToY() {
-        //Dog.v(EntryView.TAG, "EntryView.SaveScrollPos.ScrollToY() before mEntryID = " + mEntryView.mEntryId + ", mScrollPartY=" + mEntryView.mScrollPartY + ", GetScrollY() = " + mEntryView.GetScrollY());
-        mEntryView.Log( "ScrollToY" );
-        if ( mEntryView.GetScrollY() > 0 )
-            scrollTo( 0, mEntryView.GetScrollY() );
+        mScrollController.ScrollToY();
     }
 
     @Override
     protected void onScrollChanged(int l, int t, int oldl, int oldt) {
-        Status().HideByScroll();
-        if ( mEntryView.mEntryFragment != null )
-            mEntryView.mEntryFragment.UpdateHeader();
-        mLastTimeScrolled = System.currentTimeMillis();
-        if (mScrollChangeListener != null)
-            mScrollChangeListener.run();
+        mScrollController.onScrollChanged();
     }
 
 
@@ -337,15 +328,12 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
 
 
     public double GetContentHeight() {
-        return getContentHeight() * getScale();
+        return mScrollController.GetContentHeight();
     }
 
 
     public void ScrollSmoothTo(int y) {
-        ObjectAnimator anim = ObjectAnimator.ofInt(this, "scrollY", getScrollY(), y);
-        anim.setDuration(PAGE_SCROLL_DURATION_MSEC);
-        anim.setInterpolator(new AccelerateDecelerateInterpolator());
-        anim.start();
+        mScrollController.ScrollSmoothTo(y);
     }
 
     @Override
@@ -356,9 +344,9 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
         super.onPause();
     }
     int getPageHeight() {
-        return getHeight() - mEntryView.mEntryFragment.mStatusText.GetHeight();
+        return mScrollController.getPageHeight();
     }
     int getPageCount() {
-        return (int) (GetContentHeight() / getPageHeight());
+        return mScrollController.getPageCount();
     }
 }
