@@ -117,16 +117,19 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
     private final Handler mHandler = new Handler(this);
     public double mLastContentHeight = 0;
     private long mLastTimeScrolled = 0;
-    private boolean mIsScrollScheduled = false;
     public WebEntryView mEntryView = null;
     public Runnable mScrollChangeListener = null;
 
     private AnchorNavigationJsBridge mAnchorNavigationObject;
+    private WebViewClientController mWebViewClientController;
+    private WebChromeClientController mWebChromeClientController;
 
     public WebViewExtended( Context context, WebEntryView entryView ) {
         super(context);
         mEntryView = entryView;
         mAnchorNavigationObject = new AnchorNavigationJsBridge(entryView);
+        mWebViewClientController = new WebViewClientController(this);
+        mWebChromeClientController = new WebChromeClientController(this);
         init();
     }
 
@@ -171,7 +174,7 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
         //if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
         //    setNestedScrollingEnabled(true);
 
-        setupWebChromeClient();
+        mWebChromeClientController.setup();
 
         setOnLongClickListener(view -> {
             HitTestResult hitTestResult = ((WebView) view).getHitTestResult();
@@ -183,7 +186,7 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
             return false;
         });
 
-        setupWebViewClient();
+        mWebViewClientController.setup();
 
         setupOnTouchListener();
 
@@ -238,228 +241,14 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
         });
     }
 
-    private void setupWebViewClient() {
-        setWebViewClient( new WebViewClient() {
-
-            private boolean mIsPageFinished = false;
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return super.shouldOverrideUrlLoading(view, request);
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, final String url) {
-                doNotShowMenu(true);
-                if ( System.currentTimeMillis() - mMovedTime < MOVE_TIMEOUT  )
-                    return true;
-
-                final Context context = getContext();
-                try {
-                    String anchor = "";
-                    if ( url.contains("#") ) {
-                        anchor = url.substring(url.indexOf('#') + 1);
-                        anchor = URLDecoder.decode(anchor);
-                    }
-
-                    if (url.startsWith(Constants.FILE_SCHEME))
-                        OpenImage(url, context);
-                    else if (!anchor.isEmpty() && url.replace( "#" + anchor, "" ).equals( mEntryView.mEntryLink ) || !url.contains( "http" ) ) {
-                        if ( anchor.isEmpty() )
-                            ScrollSmoothTo( 0 );
-                        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                            mEntryView.moveToAnchor(view, anchor);
-                            mEntryView.AddNavigationHistoryStep();
-                        }
-                    } else if (url.contains(NO_MENU)) {
-                        getContext().startActivity(GetShowInBrowserIntent(url.replace(NO_MENU, "")));
-                    } else {
-                        final String urlWithoutRegexSymbols =
-                                url.replace( "/", "." ).
-                                        replace( ":", "." ).
-                                        replace( "?", "." ).
-                                        replace( "+", "." ).
-                                        replace( "&", "&amp;" ).
-                                        replace( "*", "." ).
-                                        replace( ",", "." );
-                        String title = "";
-                        try {
-                            final Pattern REGEX = Pattern.compile("<a[^>]+?href=.url.+?>(.+?)</a>".replace("url", urlWithoutRegexSymbols), Pattern.CASE_INSENSITIVE);
-                            Matcher matcher = REGEX.matcher(mEntryView.mData);
-                            title = matcher.find() ? Jsoup.parse(matcher.group(1)).text() : url;
-                            title = url.equals(title) ? "" : title;
-                        } catch ( PatternSyntaxException e ){
-                            DebugApp.AddErrorToLog( null, e );
-                        }
-                        ShowLinkMenu(url, title, context);
-                    }
-                } catch ( ActivityNotFoundException e ) {
-                    UiUtils.toast( R.string.cant_open_link);
-                }
-                return true;
-            }
 
 
-            @Override
-            public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                mEntryView.Log( "onPageStarted" );
-                Status().ChangeProgress( "started..." );
-                mIsPageFinished = false;
-                mEntryView.mContentWasLoaded = false;
-                mEntryView.StatusStartPageLoading();
-                super.onPageStarted( view, url, favicon );
-            }
-
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                super.onPageFinished( view, url );
-                mEntryView.Log( "onPageFinished" );
-                mIsPageFinished = true;
-                //Dog.v( "EntryView.onPageFinished url = " + url );
-                if ( url.equals( "about:blank" ) ) {
-                    Status().ChangeProgress("finished.");
-                    mEntryView.DisableTapActionsIfVideo();
-                    if ( !mIsScrollScheduled ) {
-                        if (mEntryView.mContentWasLoaded)
-                            mEntryView.DownLoadImages();
-                        ScheduleScrollTo(view, new Date().getTime());
-                    }
-                } else
-                    doNotShowMenu(false);
-                if ( !mEntryView.mEntryFragment.isCurrentPage( mEntryView.mPosition ) )
-                    mEntryView.EndStatus();
-            }
-
-            private void ScheduleScrollTo(final WebView view, long startTime) {
-                //Dog.v(TAG, "ScheduleScrollTo() mEntryID = " + mEntryId + ", mScrollPartY=" + mScrollPartY + ", GetScrollY() = " + GetScrollY() + ", GetContentHeight()=" + GetContentHeight() );
-                double newContentHeight = GetContentHeight();
-                final String searchText = mEntryView.mEntryFragment.getActivity() != null ? mEntryView.mEntryFragment.getActivity().getIntent().getStringExtra( "SCROLL_TEXT" ) : null;
-                final boolean isSearch = searchText != null && !searchText.isEmpty();
-                if ( mIsPageFinished && !mIsScrollScheduled && newContentHeight > 0 && newContentHeight == mLastContentHeight) {
-                    if (!mEntryView.mLoadTitleOnly) {
-                        mEntryView.mContentWasLoaded = true;
-                        mEntryView.DownLoadImages();
-                        mEntryView.EndStatus();
-                    }
-                    if ( isSearch ) {
-                        //Dog.v(TAG, "ScheduleScrollTo() isSearchText" );
-                        UiUtils.RunOnGuiThread(() -> {
-                            if (Build.VERSION.SDK_INT >= 16)
-                                findAllAsync(searchText);
-                            else
-                                findAll(searchText);
-
-                        } );
-                        UiUtils.RunOnGuiThread(view::clearMatches, 5000 );
-                    } else
-                        UiUtils.RunOnGuiThread(() ->
-                        {
-                            mEntryView.mEntryFragment.UpdateHeader();
-                            if ( !mEntryView.mEntryFragment.mAnchor.isEmpty() )
-                                mEntryView.moveToAnchor( view, mEntryView.mEntryFragment.mAnchor );
-                            else
-                                ScrollToY();
-                        });
-                    if ( new Date().getTime() - startTime < 1000 )
-                        PostDelayed( view, startTime );
-                } else
-                    PostDelayed( view, startTime );
-                mLastContentHeight = newContentHeight;
-            }
-
-            void PostDelayed( final WebView view, long startTime ) {
-                mEntryView.StatusStartPageLoading();
-                if ( !mIsScrollScheduled ) {
-                    mIsScrollScheduled = true;
-                    view.postDelayed(() -> {
-                        mIsScrollScheduled = false;
-                        ScheduleScrollTo(view, startTime);
-                    }, 550);
-                }
-            }
-        });
-    }
-
-    private void setupWebChromeClient() {
-        setWebChromeClient(new WebChromeClient() {
-            private View mCustomView;
-            private CustomViewCallback mCustomViewCallback;
-
-            @Override
-            public void onShowCustomView(View view, CustomViewCallback callback) {
-                // if a view already exists then immediately terminate the new one
-                if (mCustomView != null) {
-                    callback.onCustomViewHidden();
-                    return;
-                }
-
-                FrameLayout videoLayout = mEntryViewMgr.getVideoLayout();
-                if (videoLayout != null) {
-                    mCustomView = view;
-
-                    setVisibility(View.GONE);
-                    videoLayout.setVisibility(View.VISIBLE);
-                    videoLayout.addView(view);
-                    mCustomViewCallback = callback;
-
-                    mEntryViewMgr.onStartVideoFullScreen();
-                }
-            }
-
-            @Override
-            public void onHideCustomView() {
-                super.onHideCustomView();
-
-                if (mCustomView == null) {
-                    return;
-                }
-
-                FrameLayout videoLayout = mEntryViewMgr.getVideoLayout();
-                if (videoLayout != null) {
-                    setVisibility(View.VISIBLE);
-                    videoLayout.setVisibility(View.GONE);
-
-                    // HideByScroll the custom view.
-                    mCustomView.setVisibility(View.GONE);
-
-                    // Remove the custom view from its container.
-                    videoLayout.removeView(mCustomView);
-                    mCustomViewCallback.onCustomViewHidden();
-
-                    mCustomView = null;
-
-                    mEntryViewMgr.onEndVideoFullScreen();
-                }
-            }
-
-            @Override
-            public Bitmap getDefaultVideoPoster() {
-                Bitmap result = super.getDefaultVideoPoster();
-                if (result == null)
-                    result = BitmapFactory.decodeResource(MainApplication.getContext().getResources(), android.R.drawable.presence_video_online);
-                return result;
-            }
-
-            @SuppressLint("DefaultLocale")
-            @Override
-            public void onProgressChanged(WebView view, int progress) {
-                if ( mEntryView.mContentWasLoaded )
-                    return;
-                Status().ChangeProgress( String.format( "%d %% ...", progress ) );
-            }
-
-
-        });
-    }
-
-
-    private static final long MOVE_TIMEOUT = 800;
 
     private final ArticleJsBridge mInjectedJSObject = new ArticleJsBridge(this);
     private final ImageDownloadJsBridge mImageDownloadObject = new ImageDownloadJsBridge(this);
     private EntryViewManager mEntryViewMgr;
     private long mPressedTime = 0;
-    private long mMovedTime = 0;
+    long mMovedTime = 0;
 
     public void setListener(EntryViewManager manager) {
         mEntryViewMgr = manager;
