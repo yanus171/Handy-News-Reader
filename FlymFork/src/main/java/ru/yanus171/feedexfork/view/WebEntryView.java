@@ -93,7 +93,7 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
     public boolean mIsFullTextShown = true;
     private boolean mRetrieveFullText = false;
     public long mLastSetHTMLTime = 0;
-    private boolean mIsWithTables;
+    boolean mIsWithTables;
     boolean mWasAutoUnStar = false;
     boolean mLoadTitleOnly = false;
     private boolean mWasFullTextAutoReload = false;
@@ -102,10 +102,12 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
 
     private int mIsWithTablePos = -1, mEnclosurePos, mRetrieveFullTextPos;
 
-    private EntryTextSearch mSearch = null;
+    EntryTextSearch mSearch = null;
     HashSet<String> mNotLoadedUrlSet = new HashSet<>();
 
     private final WebEntryContentLoader mContentLoader;
+    private final EntryMenuBuilder mMenuBuilder;
+    private final ExtractRuleEditor mExtractEditor;
 
     public WebEntryView(EntryFragment fragment, ViewGroup container, long entryId, int position) {
         super(fragment, entryId, position);
@@ -147,6 +149,8 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
             }
         };
         mSearch = new EntryTextSearch( mWebView );
+        mMenuBuilder = new EntryMenuBuilder(this);
+        mExtractEditor = new ExtractRuleEditor(this);
         EntryUrlVoc.INSTANCE.getMObservable().addObserver( this );
     }
 
@@ -266,16 +270,6 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
         mContentLoader.moveToAnchor(view, hash);
     }
 
-    public void UpdateTags() {
-        final int status = Status().Start(getContext().getString(R.string.last_update), true);
-        WebEntryContent content = new WebEntryContent(ArticleTextExtractor.mLastLoadedAllDoc, NetworkUtils.getUrlDomain(mEntryLink), mEntryLink);
-        final String data = content.generateHtml();
-        synchronized (mWebView) {
-            mData = data;
-        }
-        LoadData( true );
-        Status().End(status);
-    }
 
     @Override
     public boolean IsScrollAtBottom() {
@@ -367,6 +361,11 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
     }
 
     @Override
+    public void openTagMenu(final String className, final String baseUrl, final String paramValue) {
+        mExtractEditor.openTagMenu(className, baseUrl, paramValue);
+    }
+
+    @Override
     public void onClickEnclosure() {
         mEntryFragment.getActivity().runOnUiThread(new Runnable() {
             @Override
@@ -438,146 +437,6 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
 
 
     @Override
-    public void openTagMenu(final String className, final String baseUrl, final String paramValue) {
-        ScrollView scroll = new ScrollView(getContext());
-        final LinearLayout parent = new LinearLayout(getContext());
-        parent.setOrientation(LinearLayout.VERTICAL);
-        parent.setGravity(Gravity.CENTER);
-        UiUtils.AddText(parent, null, getContext().getString(R.string.open_tag_menu_hint)).setTextColor(Theme.GetTextColorReadInt());
-        final RadioGroup groupUrl = new RadioGroup(getContext());
-        //groupUrl.setGravity( Gravity.CENTER );
-        parent.addView(groupUrl);
-        int id = 0;
-        String keyUrl = baseUrl.replaceAll("http.+?//", "").replaceAll("www.", "");
-        if (!keyUrl.endsWith("/"))
-            keyUrl = keyUrl + "/";//.substring( 0, keyUrl.length() - 1 );
-        while (keyUrl.contains("/")) {
-            keyUrl = keyUrl.substring(0, keyUrl.lastIndexOf("/"));
-            id++;
-            RadioButton btn = new RadioButton(getContext());
-            btn.setText(keyUrl);
-            btn.setTag(keyUrl);
-            btn.setId(id);
-            groupUrl.addView(btn);
-            btn.setChecked(true);
-        }
-
-        scroll.addView(parent);
-        scroll.setPadding(0, 0, 0, 20);
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
-        builder.setView(scroll);
-        builder.setTitle(getContext().getString(R.string.open_tag_menu_dialog_title) + className);
-
-        final AlertDialog dialog = builder.show();
-        AddActionButton(parent, R.string.setFullTextRoot, view -> {
-            setFullTextRoot(GetSelectedUrlPart(groupUrl), className);
-            dialog.dismiss();
-        });
-        AddActionButton(parent, paramValue.equals("hide") ? R.string.hide : R.string.show, view -> {
-            if (paramValue.equals("hide"))
-                removeClass(className);
-            else if (paramValue.equals("show"))
-                returnClass(className);
-            dialog.dismiss();
-        });
-        AddActionButton(parent, R.string.set_category, view -> {
-            setCategory(GetSelectedUrlPart(groupUrl), className);
-            dialog.dismiss();
-        });
-
-        AddActionButton(parent, R.string.set_date, view -> {
-            setDate(GetSelectedUrlPart(groupUrl), className);
-            dialog.dismiss();
-        });
-
-        AddActionButton(parent, R.string.copyClassNameToClipboard, view -> {
-            copyToClipboard(className);
-            dialog.dismiss();
-        });
-
-        AddActionButton(parent, android.R.string.cancel, view -> dialog.dismiss());
-    }
-
-    private void AddActionButton(LinearLayout parent, int captionID, View.OnClickListener listener) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(20, 20, 20, 20);
-        lp.gravity = Gravity.CENTER;
-        TextView view = UiUtils.AddText(parent, lp, getContext().getString(captionID));
-        view.setBackgroundResource(R.drawable.btn_background);
-        view.setOnClickListener(listener);
-    }
-
-    private String GetSelectedUrlPart(RadioGroup groupUrl) {
-        return (String) groupUrl.findViewById(groupUrl.getCheckedRadioButtonId()).getTag();
-    }
-
-    private void copyToClipboard(String text) {
-        ((android.text.ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE)).setText(text);
-        Toast.makeText(getContext(), getContext().getString(R.string.text_was_copied_to_clipboard) + ": " + text, Toast.LENGTH_LONG).show();
-    }
-
-    private void setFullTextRoot(String baseUrl, String className) {
-        setClassObject(baseUrl, className, CONTENT_TEXT_ROOT_EXTRACT_RULES, getContext().getString(R.string.full_text_root_default));
-    }
-
-    private void setCategory(String baseUrl, String className) {
-        setClassObject(baseUrl, className, CATEGORY_EXTRACT_RULES, "");
-    }
-
-    private void setDate(String baseUrl, String className) {
-        setClassObject(baseUrl, className, DATE_EXTRACT_RULES, "");
-    }
-
-    private void setClassObject(String baseUrl, String className, String prefKey, String defaultPrefValue) {
-        ArrayList<String> ruleList = HtmlUtils.Split(PrefUtils.getString(prefKey, defaultPrefValue),
-                Pattern.compile("\\n|\\s"));
-        int index = -1;
-        for (int i = 0; i < ruleList.size(); i++) {
-            final String line = ruleList.get(i);
-            final String[] list1 = line.split(":");
-            final String url = list1[0];
-            if (url.equals(baseUrl)) {
-                index = i;
-                break;
-            }
-        }
-        final String newRule = baseUrl + ":class=" + className;
-        if (index != -1)
-            ruleList.remove(index);
-        ruleList.add(0, newRule);
-        PrefUtils.putStringCommit(prefKey, TextUtils.join("\n", ruleList));
-        ActionAfterRulesEditing();
-    }
-
-    public void removeClass(String className) {
-        final String oldPref = PrefUtils.getString(PrefUtils.GLOBAL_CLASS_LIST_TO_REMOVE_FROM_ARTICLE_TEXT, "");
-        if (!PrefUtils.GetRemoveClassList().contains(className)) {
-            PrefUtils.putStringCommit(PrefUtils.GLOBAL_CLASS_LIST_TO_REMOVE_FROM_ARTICLE_TEXT, oldPref + "\n" + className);
-        }
-        ActionAfterRulesEditing();
-    }
-
-    private void ActionAfterRulesEditing() {
-        UiUtils.RunOnGuiThread(() -> UpdateTags());
-    }
-
-    public void returnClass(String classNameList) {
-        final ArrayList<String> list = PrefUtils.GetRemoveClassList();
-        boolean needRefresh = false;
-        for (String className : TextUtils.split(classNameList, " "))
-            if (list.contains(className)) {
-                needRefresh = true;
-                list.remove(className);
-            }
-        if (needRefresh)
-            PrefUtils.putStringCommit(PrefUtils.GLOBAL_CLASS_LIST_TO_REMOVE_FROM_ARTICLE_TEXT, TextUtils.join("\n", list));
-        ActionAfterRulesEditing();
-    }
-
-
-    @Override
     public void downloadImage(final String url) {
         new Thread(() -> {
             resetCancelRefresh();
@@ -638,181 +497,7 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
     @Override
     public void onOptionsItemSelected(android.view.MenuItem item) {
         super.onOptionsItemSelected(item);
-        switch (item.getItemId()) {
-            case R.id.menu_load_all_images: {
-                DownloadAllImages();
-                break;
-            }
-            case R.id.menu_labels: {
-                OpenLabelSetup();
-                break;
-            }
-            case R.id.menu_open_link: {
-                try {
-                    getContext().startActivity(GetShowInBrowserIntent(mEntryLink));
-                } catch ( ActivityNotFoundException e ) {
-                    UiUtils.toast( R.string.cant_open_link );
-                }
-                break;
-            }
-
-            case R.id.menu_reload_full_text:
-            case R.id.menu_reload_full_text_toolbar: {
-
-                ReloadFullText();
-                break;
-            }
-            case R.id.menu_reload_full_text_without_mobilizer: {
-                int status = FetcherService.Status().Start("Reload fulltext", true);
-                try {
-                    LoadFullText(ArticleTextExtractor.MobilizeType.No, true, false);
-                } finally {
-                    FetcherService.Status().End(status);
-                }
-                break;
-            }
-
-            case R.id.menu_reload_with_tables_toggle: {
-                int status = FetcherService.Status().Start("Reload with|out tables", true);
-                try {
-                    SetIsWithTables(!mIsWithTables);
-                    item.setChecked(mIsWithTables);
-                    LoadFullText(ArticleTextExtractor.MobilizeType.No, true, false);
-                } finally {
-                    FetcherService.Status().End(status);
-                }
-                break;
-            }
-
-            case R.id.menu_replace_img_with_a_link_toggle: {
-                int status = FetcherService.Status().Start("Replace img with a link", true);
-                try {
-                    PrefUtils.toggleBoolean(STATE_RELOAD_IMG_WITH_A_LINK, false);
-                    item.setChecked(PrefUtils.getBoolean(STATE_RELOAD_IMG_WITH_A_LINK, false));
-                    mEntryFragment.getActivity().invalidateOptionsMenu();
-                } finally {
-                    FetcherService.Status().End(status);
-                }
-                break;
-            }
-
-            case R.id.menu_reload_full_text_with_debug_toggle: {
-                int status = FetcherService.Status().Start("Reload with|out debug", true);
-                try {
-                    PrefUtils.toggleBoolean(STATE_RELOAD_WITH_DEBUG, false);
-                    item.setChecked(PrefUtils.getBoolean(STATE_RELOAD_WITH_DEBUG, false));
-                    mEntryFragment.getActivity().invalidateOptionsMenu();
-                } finally {
-                    FetcherService.Status().End(status);
-                }
-                break;
-            }
-
-            case R.id.menu_reload_full_text_with_tags: {
-                int status = FetcherService.Status().Start("Reload fulltext", true);
-                try {
-                    mIsEditingMode = true;
-                    LoadFullText(ArticleTextExtractor.MobilizeType.Tags, true, false);
-                } finally {
-                    FetcherService.Status().End(status);
-                }
-                update( true );
-                break;
-            }
-
-            case R.id.menu_reload_full_text_with_scripts: {
-                int status = FetcherService.Status().Start("Reload fulltext", true);
-                try {
-                    LoadFullText(ArticleTextExtractor.MobilizeType.Yes, true, true);
-                } finally {
-                    FetcherService.Status().End(status);
-                }
-                break;
-            }
-
-            case R.id.menu_edit_article_url: {
-                final EditText editText = new EditText(getContext());
-                editText.setText(mEntryLink);
-                final AlertDialog d = new AlertDialog.Builder(getContext())
-                        .setView(editText)
-                        .setTitle(R.string.menu_edit_article_url)
-                        .setIcon(R.drawable.ic_edit)
-                        .setMessage(Html.fromHtml(getContext().getString(R.string.edit_article_url_title_message)))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(android.R.string.ok, (dialogInterface, i) -> {
-                            final Uri uri = getUri();
-                            if (!mEntryFragment.getEntryActivity().mIsNewTask)
-                                PrefUtils.putString(PrefUtils.LAST_ENTRY_URI, getUri().toString());
-                            new Thread() {
-                                @Override
-                                public void run() {
-                                    ContentResolver cr = MainApplication.getContext().getContentResolver();
-                                    ContentValues values = new ContentValues();
-                                    final String newLink = editText.getText().toString();
-                                    values.put(FeedData.EntryColumns.LINK, newLink);
-                                    cr.update(uri, values, null, null);
-                                    EntryUrlVoc.INSTANCE.set(newLink, mEntryId);
-                                }
-                            }.start();
-                        }).create();
-                d.show();
-                final TextView tv = d.findViewById(android.R.id.message);
-                tv.setAutoLinkMask(Linkify.ALL);
-                tv.setTextIsSelectable(true);
-                break;
-            }
-            case R.id.menu_share_all_text: {
-                Spanned spanned = Html.fromHtml(GetData());
-                char[] chars = new char[spanned.length()];
-                TextUtils.getChars(spanned, 0, spanned.length(), chars, 0);
-                String plainText = new String(chars);
-                plainText = plainText.replaceAll( "body(.)*", "" );
-                try {
-                    getContext().startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
-                                    .putExtra(Intent.EXTRA_TEXT, plainText)
-                                    .setType(Constants.MIMETYPE_TEXT_PLAIN),
-                            getContext().getString(R.string.menu_share)));
-                } catch ( ActivityNotFoundException e ) {
-                    UiUtils.toast( R.string.cant_open_activity );
-                }
-                break;
-            }
-            case R.id.menu_cancel_refresh: {
-                cancelRefresh();
-                break;
-            }
-
-            case R.id.menu_font_bold: {
-                PrefUtils.toggleBoolean(PrefUtils.ENTRY_FONT_BOLD, false);
-                item.setChecked( PrefUtils.getBoolean( PrefUtils.ENTRY_FONT_BOLD, false ) );
-                update(true);
-                break;
-            }
-            case R.id.menu_show_html: {
-                showHTML();
-                break;
-            }
-            case R.id.menu_edit_feed: {
-                final String feedId = mEntryFragment.getCurrentFeedID();
-                if (!feedId.isEmpty() && !feedId.equals(FetcherService.GetExtrenalLinkFeedID()))
-                    getContext().startActivity(new Intent(Intent.ACTION_EDIT).setData(FeedData.FeedColumns.CONTENT_URI(feedId)));
-                break;
-            }
-
-            case R.id.menu_search_next: {
-                mWebView.findNext( true );
-                break;
-            }
-
-            case R.id.menu_search_previous: {
-                mWebView.findNext( false );
-                break;
-            }
-            case R.id.menu_share: {
-                share();
-                break;
-            }
-        }
+        mMenuBuilder.onOptionsItemSelected(item);
     }
 
     @Override
@@ -824,84 +509,21 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
         mLoadTitleOnly = false;
     }
 
-    private void share() {
+    void shareEntry() {
         if (mEntryLink != null)
             share( getContext(), Uri.parse(mEntryLink), mCursor.getString(mTitlePos) );
     }
 
-    private void showHTML() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT)
-            return;
-        final String html = "<root>" + GetDataWithLinks() + "</root>";
-        String htmlFormatted = NetworkUtils.formatXML( html );
-        Uri fileUri = DebugApp.CreateFileUri(getContext().getCacheDir().getAbsolutePath(), "html.html", html);
-        FileUtils.INSTANCE.copyFileToDownload( new File(getContext().getCacheDir().getAbsolutePath(), "html.html" ).getPath(), true );
-        final Intent intent = new Intent(Intent.ACTION_VIEW);
-        intent.setData(fileUri);
-        intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try {
-            getContext().startActivity(intent);
-        } catch ( ActivityNotFoundException ignored ) {
-            MessageBox.Show(htmlFormatted);
-        }
-    }
-    private void SetIsWithTables(final boolean withTables) {
-        if ( mIsWithTables == withTables )
-            return;
-        mIsWithTables = withTables;
-        final Uri uri = getUri();
-        ContentValues values = new ContentValues();
-        values.put(FeedData.EntryColumns.IS_WITH_TABLES, mIsWithTables? 1 : 0);
-        ContentResolver cr = MainApplication.getContext().getContentResolver();
-        cr.update(uri, values, null, null);
-        mEntryFragment.getActivity().invalidateOptionsMenu();
-    }
     @Override
     public void onPrepareOptionsMenu (Menu menu) {
         super.onPrepareOptionsMenu( menu );
-
-        setVisible( menu, R.id.menu_search );
-        setVisible( menu, R.id.menu_reload_full_text_toolbar );
-        setVisible( menu, R.id.menu_search_next );
-        setVisible( menu, R.id.menu_search_previous );
-        setVisible( menu, R.id.menu_go_back );
-        setVisible( menu, R.id.menu_disable_all_tap_actions );
-        setVisible( menu, R.id.menu_load_all_images );
-        setVisible( menu, R.id.menu_load_all_images );
-        setVisible( menu, R.id.menu_labels );
-        setVisible( menu, R.id.menu_open_link );
-        setVisible( menu, R.id.menu_reload_full_text );
-        setVisible( menu, R.id.menu_reload_full_text_toolbar );
-        setVisible( menu, R.id.menu_reload_full_text_without_mobilizer );
-        setVisible( menu, R.id.menu_reload_with_tables_toggle );
-        setVisible( menu, R.id.menu_replace_img_with_a_link_toggle );
-        setVisible( menu, R.id.menu_reload_full_text_with_debug_toggle );
-        setVisible( menu, R.id.menu_reload_full_text_with_tags );
-        setVisible( menu, R.id.menu_reload_full_text_with_scripts );
-        setVisible( menu, R.id.menu_edit_article_url );
-        setVisible( menu, R.id.menu_share_all_text );
-        setVisible( menu, R.id.menu_cancel_refresh );
-        setVisible( menu, R.id.menu_font_bold );
-        setVisible( menu, R.id.menu_show_html );
-        setVisible( menu, R.id.menu_edit_feed );
-        setVisible( menu, R.id.menu_search_next );
-        setVisible( menu, R.id.menu_search_previous );
-        setVisible( menu, R.id.menu_share );
-
-        setItemChecked( menu, R.id.menu_font_bold, PrefUtils.getBoolean( PrefUtils.ENTRY_FONT_BOLD, false ));
-        setItemChecked( menu, R.id.menu_reload_with_tables_toggle, mIsWithTables );
-        setItemChecked( menu, R.id.menu_reload_full_text_with_debug_toggle, PrefUtils.getBoolean( STATE_RELOAD_WITH_DEBUG, false ) );
-        setItemChecked( menu, R.id.menu_replace_img_with_a_link_toggle, PrefUtils.getBoolean( STATE_RELOAD_IMG_WITH_A_LINK, false ) );
-
-        mSearch.onPrepareOptionsMenu();
+        mMenuBuilder.onPrepareOptionsMenu( menu );
     }
 
     @Override
     public void setupControlPanelButtonActions() {
         super.setupControlPanelButtonActions();
-        setupButtonAction(R.id.btn_share, false, v -> {
-            share();
-        });
+        setupButtonAction(R.id.btn_share, false, v -> shareEntry());
         setupButtonAction(R.id.btn_reload, false, v -> ReloadFullText());
         if ( CanGoBack() ) {
             setupButtonAction(R.id.btn_go_back, false, v -> GoBack());
@@ -923,7 +545,7 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
     }
     public void onCreateOptionsMenu(Menu menu) {
         super.onCreateOptionsMenu(menu);
-        mSearch.onCreateOptionsMenu( menu );
+        mMenuBuilder.onCreateOptionsMenu( menu );
     }
 
     @Override
