@@ -423,9 +423,9 @@ public class FetcherService extends IntentService {
                     long keepTime = (long) (GetDefaultKeepTime() * MILLS_IN_DAY);
                     long keepDateBorderTime = keepTime > 0 ? System.currentTimeMillis() - keepTime : 0;
                     deleteOldEntries(keepDateBorderTime);
-                    deleteGhost();
+                    GhostCleaner.deleteGhost();
                     if (PrefUtils.CALCULATE_IMAGES_SIZE())
-                        CalculateImageSizes();
+                        ImageSizer.CalculateImageSizes();
                     if (Build.VERSION.SDK_INT >= 21)
                         PrefUtils.putLong(AutoWorker.LAST_JOB_OCCURRED + PrefUtils.DELETE_OLD_INTERVAL, System.currentTimeMillis());
                 } finally {
@@ -575,86 +575,9 @@ public class FetcherService extends IntentService {
         }
     }
 
-    private static void deleteGhost() {
-        final int status = Status().Start( R.string.deleting_ghost_entries, false );
-        final HashSet<String> mapEntryLinkHash = new HashSet<>();
-        try (Cursor cursor = contentResolver().query(EntryColumns.CONTENT_URI, new String[] {LINK}, null, null, null ) ) {
-            while (cursor.moveToNext())
-                if ( !cursor.isNull( 0 ) )
-                    mapEntryLinkHash.add(FileUtils.INSTANCE.getLinkHash(cursor.getString(0)));
-        }
-        deleteGhostHtmlFiles( mapEntryLinkHash );
-        deleteGhostImages( mapEntryLinkHash );
-        EntryUrlVoc.INSTANCE.reinit( true );
-        Status().End( status );
-    }
 
 
-    private static void deleteGhostHtmlFiles(final HashSet<String> mapEntryLink) {
-        if ( isCancelRefresh() )
-            return;
-        int deletedCount = 0;
-        final File folder = FileUtils.INSTANCE.GetHTMLFolder();
-        String[] fileNames = folder.list();
-        if (fileNames != null  )
-            for (String fileName : fileNames) {
-                if ( !mapEntryLink.contains( fileName ) ) {
-                    if ( new File( folder, fileName ).delete() )
-                        deletedCount++;
-                    Status().ChangeProgress(String(R.string.deleteFullTexts) + String.format( " %d", deletedCount ) );
-                    if (isCancelRefresh())
-                        break;
 
-                }
-            }
-        Status().ChangeProgress( "" );
-        //Status().End( status );
-    }
-
-    private static void deleteGhostImages(final HashSet<String> setEntryLinkHash) {
-        if ( isCancelRefresh() )
-            return;
-        HashSet<String> setEntryLinkHashFavorities = new HashSet<>();
-        try (Cursor cursor = contentResolver().query( EntryColumns.FAVORITES_CONTENT_URI, new String[] {LINK}, null, null, null ) ){
-            while (cursor.moveToNext())
-                setEntryLinkHashFavorities.add(cursor.getString(0));
-        }
-        int deletedCount = 0;
-        //final File folder = FileUtils.INSTANCE.GetImagesFolder();
-        File[] files = FileUtils.INSTANCE.GetImagesFolder().listFiles();
-        final int status = Status().Start( String(R.string.image_count) + String.format(": %d", files.length), false ); try {
-            final int FIRST_COUNT_TO_DELETE = files.length - 8000;
-            if (FIRST_COUNT_TO_DELETE > 500)
-                Arrays.sort(files, new Comparator<File>() {
-
-                    @Override
-                    public int compare(File f1, File f2) {
-                        return Long.valueOf(f1.lastModified()).compareTo(f2.lastModified());
-                    }
-                });
-            if (isCancelRefresh())
-                return;
-            for (File file : files) {
-                final String fileName = file.getName();
-                final String[] list = TextUtils.split(fileName, "_");
-                if (fileName.equals(".nomedia"))
-                    continue;
-                String linkHash = list[0];
-                if ( deletedCount < FIRST_COUNT_TO_DELETE && !setEntryLinkHashFavorities.contains(linkHash) ||
-                     list.length != 3 ||
-                     list.length >= 2 && !setEntryLinkHash.contains(linkHash) ){
-                    if (mImageFileVoc.removeFile(fileName))
-                        deletedCount++;
-                    Status().ChangeProgress(String(R.string.deleteImages) + String.format(" %d", deletedCount));
-                    if (isCancelRefresh())
-                        break;
-                }
-            }
-        } finally {
-            Status().ChangeProgress( "" );
-            Status().End( status );
-        }
-    }
 
 
     public static float GetDefaultKeepTime() {
@@ -1769,109 +1692,6 @@ public class FetcherService extends IntentService {
                 .setAction( FetcherService.ACTION_REFRESH_FEEDS );
     }
 
-    static void CalculateImageSizes() {
-        final int status = Status().Start(R.string.setting_calculate_image_sizes, false ); try {
-            {
-                ContentValues values = new ContentValues();
-                values.put( IMAGES_SIZE, 0 );
-                contentResolver().update( FeedColumns.CONTENT_URI, values, null, null );
-            }
-
-            final HashMap<Long, Long> mapEntryIDToSize = new HashMap<>();
-            final HashMap<Long, Long> mapFeedIDToSize = new HashMap<>();
-
-            final HashMap<String, Long> mapEntryLinkHashToID = new HashMap<>();
-            final HashMap<String, Long> mapEntryLinkHashToFeedID = new HashMap<>();
-            try( Cursor cursor = contentResolver().query(EntryColumns.CONTENT_URI, new String[]{_ID, LINK, FEED_ID}, null, null, null) ) {
-                while (cursor.moveToNext()) {
-                    if ( cursor.isNull( 1 ) )
-                        continue;
-                    final String linkHash = FileUtils.INSTANCE.getLinkHash(cursor.getString(1));
-                    mapEntryLinkHashToID.put(linkHash, cursor.getLong(0));
-                    mapEntryLinkHashToFeedID.put(linkHash, cursor.getLong(2));
-                }
-            }
-
-            final HashMap<Long, Long> mapFeedIDToGroupID = new HashMap<>();
-            try( Cursor cursor = contentResolver().query(FeedColumns.CONTENT_URI, new String[]{_ID, GROUP_ID}, GROUP_ID + DB_IS_NOT_NULL, null, null) ) {
-                while (cursor.moveToNext())
-                    if (!cursor.isNull(1))
-                        mapFeedIDToGroupID.put(cursor.getLong(0), cursor.getLong(1));
-            }
-
-            File[] files = FileUtils.INSTANCE.GetImagesFolder().listFiles();
-            if (isCancelRefresh())
-                return;
-            int index = 0;
-            for (File file : files) {
-                index++;
-                if ( index % 71 == 0 ) {
-                    Status().ChangeProgress(String.format("%d/%d", index, files.length));
-                    if (isCancelRefresh())
-                        break;
-                }
-                final String fileName = file.getName();
-                final String[] list = TextUtils.split(fileName, "_");
-                if (fileName.equals(".nomedia"))
-                    continue;
-                if (list.length >= 2) {
-                    final String entryLinkHash = list[0];
-                    if (!mapEntryLinkHashToID.containsKey(entryLinkHash))
-                        continue;
-                    final long entryID = mapEntryLinkHashToID.get(entryLinkHash);
-                    final long feedID = mapEntryLinkHashToFeedID.get(entryLinkHash);
-                    final long groupID = mapFeedIDToGroupID.containsKey(feedID) ? mapFeedIDToGroupID.get(feedID) : -1L;
-                    final long size = file.length();
-
-                    if (!mapEntryIDToSize.containsKey(entryID))
-                        mapEntryIDToSize.put(entryID, size);
-                    else
-                        mapEntryIDToSize.put(entryID, mapEntryIDToSize.get(entryID) + size);
-
-                    if (!mapFeedIDToSize.containsKey(feedID))
-                        mapFeedIDToSize.put(feedID, size);
-                    else
-                        mapFeedIDToSize.put(feedID, mapFeedIDToSize.get(feedID) + size);
-
-                    if (groupID != -1) {
-                        if (!mapFeedIDToSize.containsKey(groupID))
-                            mapFeedIDToSize.put(groupID, size);
-                        else
-                            mapFeedIDToSize.put(groupID, mapFeedIDToSize.get(groupID) + size);
-                    }
-                }
-            }
-
-            Status().ChangeProgress(R.string.applyOperations);
-            if (isCancelRefresh())
-                return;
-            ArrayList<ContentProviderOperation> operations = new ArrayList<>();
-            for (Map.Entry<Long, Long> item : mapEntryIDToSize.entrySet())
-                operations.add(ContentProviderOperation.newUpdate(EntryColumns.CONTENT_URI(item.getKey()))
-                                   .withValue(EntryColumns.IMAGES_SIZE, item.getValue()).build());
-            if (isCancelRefresh())
-                return;
-            for (Map.Entry<Long, Long> item : mapFeedIDToSize.entrySet())
-                operations.add(ContentProviderOperation.newUpdate(FeedColumns.CONTENT_URI(item.getKey()))
-                                   .withValue(FeedColumns.IMAGES_SIZE, item.getValue()).build());
-            if (isCancelRefresh())
-                return;
-
-            if (!operations.isEmpty())
-                try {
-                    //SetNotifyEnabled( false );
-                    contentResolver().applyBatch(FeedData.AUTHORITY, operations);
-                    //SetNotifyEnabled( true );
-                    //getContentResolver().notifyChange(FeedColumns.GROUPED_FEEDS_CONTENT_URI, null);
-                } catch (Exception e) {
-                    DebugApp.AddErrorToLog(null, e);
-                }
-        } finally {
-            Status().ChangeProgress( "" );
-            Status().End( status );
-        }
-
-    }
 
 
 }
