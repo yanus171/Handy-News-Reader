@@ -44,24 +44,21 @@
 
 package ru.yanus171.feedexfork.service;
 
-import static android.content.Intent.EXTRA_TEXT;
 import static android.provider.BaseColumns._ID;
 import static java.lang.Thread.MIN_PRIORITY;
 import static ru.yanus171.feedexfork.Constants.DB_AND;
 import static ru.yanus171.feedexfork.Constants.DB_IS_NOT_NULL;
 import static ru.yanus171.feedexfork.Constants.DB_IS_NULL;
 import static ru.yanus171.feedexfork.Constants.DB_OR;
+import static ru.yanus171.feedexfork.Constants.NOTIFICATION_ID_MANY_ITEMS_MARKED_STARRED;
+import static ru.yanus171.feedexfork.Constants.NOTIFICATION_ID_NEW_ITEMS_COUNT;
 import static ru.yanus171.feedexfork.Constants.EXTRA_FILENAME;
 import static ru.yanus171.feedexfork.Constants.EXTRA_ID;
 import static ru.yanus171.feedexfork.Constants.EXTRA_URI;
 import static ru.yanus171.feedexfork.Constants.GROUP_ID;
 import static ru.yanus171.feedexfork.Constants.MILLS_IN_MINUTE;
 import static ru.yanus171.feedexfork.Constants.MILLS_IN_SECOND;
-import static ru.yanus171.feedexfork.Constants.NOTIFICATION_ID_MANY_ITEMS_MARKED_STARRED;
-import static ru.yanus171.feedexfork.Constants.NOTIFICATION_ID_NEW_ITEMS_COUNT;
-import static ru.yanus171.feedexfork.MainApplication.MARKED_AS_STARRED_NOTIFICATION_CHANNEL_ID;
 import static ru.yanus171.feedexfork.MainApplication.OPERATION_NOTIFICATION_CHANNEL_ID;
-import static ru.yanus171.feedexfork.MainApplication.UNREAD_NOTIFICATION_CHANNEL_ID;
 import static ru.yanus171.feedexfork.MainApplication.getContext;
 import static ru.yanus171.feedexfork.MainApplication.mImageFileVoc;
 import static ru.yanus171.feedexfork.adapter.DrawerAdapter.newNumber;
@@ -84,7 +81,6 @@ import static ru.yanus171.feedexfork.provider.FeedDataContentProvider.SetNotifyE
 import static ru.yanus171.feedexfork.provider.FeedDataContentProvider.URI_ENTRIES_FOR_FEED;
 import static ru.yanus171.feedexfork.provider.FeedDataContentProvider.notifyChangeOnAllUris;
 import static ru.yanus171.feedexfork.service.AutoWorker.DEFAULT_INTERVAL;
-import static ru.yanus171.feedexfork.service.BroadcastActionReciever.Action;
 import static ru.yanus171.feedexfork.service.LongOper.isCancelRefresh;
 import static ru.yanus171.feedexfork.utils.ArticleTextExtractor.ClearContentStepToFile;
 import static ru.yanus171.feedexfork.utils.ArticleTextExtractor.SaveContentStepToFile;
@@ -94,7 +90,6 @@ import static ru.yanus171.feedexfork.utils.NetworkUtils.OKHTTP;
 import static ru.yanus171.feedexfork.utils.PrefUtils.MAX_IMAGE_DOWNLOAD_COUNT;
 import static ru.yanus171.feedexfork.utils.PrefUtils.NOTIFICATIONS_ENABLED;
 import static ru.yanus171.feedexfork.utils.PrefUtils.REFRESH_INTERVAL;
-import static ru.yanus171.feedexfork.view.StatusText.GetPendingIntentRequestCode;
 
 import android.annotation.SuppressLint;
 import android.app.IntentService;
@@ -203,6 +198,69 @@ import ru.yanus171.feedexfork.view.WebEntryView;
 @SuppressLint("Range")
 public class FetcherService extends IntentService {
 
+    // ============================================================
+    // Делегаты к вынесенным классам (волна 1 декомпозиции)
+    // Публичные сигнатуры сохранены для совместимости с внешними
+    // потребителями (EntryActivity, EntriesCursorAdapter, DebugApp и др.)
+    // ============================================================
+
+    public static boolean isEntryIDActive(long id) {
+        return EntryActiveTracker.isActive(id);
+    }
+
+    public static void setEntryIDActiveList(ArrayList<Long> list) {
+        EntryActiveTracker.setActiveList(list);
+    }
+
+    public static void addActiveEntryID(long value) {
+        EntryActiveTracker.add(value);
+    }
+
+    public static void removeActiveEntryID(long value) {
+        EntryActiveTracker.remove(value);
+    }
+
+    public static void clearActiveEntryID() {
+        EntryActiveTracker.clear();
+    }
+
+    public static ArrayList<String[]> getNotUpdatedFeeds() {
+        return NotUpdatedFeedsRegistry.get();
+    }
+
+    public static void CancelStarNotification(long entryID) {
+        FetcherNotifications.cancelStarNotification(entryID);
+    }
+
+    public static PendingIntent createCancelStarPI(String link, int notificationID) {
+        return FetcherNotifications.createCancelStarPI(link, notificationID);
+    }
+
+    /**
+     * Внутренняя обёртка: строит reason и передаёт в NotUpdatedFeedsRegistry.
+     * Сохраняет старые вызовы addNotUpdatedFeed(feedId, title, e) без изменений.
+     */
+    private static void addNotUpdatedFeed(String feedId, String title, Exception e) {
+        if (feedId == null || feedId.isEmpty())
+            return;
+        String url = "";
+        String name = title != null ? title : "";
+        try ( Cursor cursor = contentResolver().query(FeedColumns.CONTENT_URI(feedId),
+                new String[]{FeedColumns.NAME, FeedColumns.URL}, null, null, null) ) {
+            if (cursor != null && cursor.moveToFirst()) {
+                final int nameCol = cursor.getColumnIndex(FeedColumns.NAME);
+                final int urlCol = cursor.getColumnIndex(FeedColumns.URL);
+                if (!cursor.isNull(nameCol)) name = cursor.getString(nameCol);
+                if (!cursor.isNull(urlCol)) url = cursor.getString(urlCol);
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
+        NotUpdatedFeedsRegistry.add(feedId, name, url,
+                e != null && e.getMessage() != null ? e.getMessage() : (e != null ? e.toString() : ""));
+    }
+
+
     public static final String ACTION_REFRESH_FEEDS = FeedData.PACKAGE_NAME + ".REFRESH";
     public static final String ACTION_MOBILIZE_FEEDS = FeedData.PACKAGE_NAME + ".MOBILIZE_FEEDS";
     private static final String ACTION_LOAD_LINK = FeedData.PACKAGE_NAME + ".LOAD_LINK";
@@ -231,7 +289,6 @@ public class FetcherService extends IntentService {
 
     public static final long MILLS_IN_DAY = 86400000L;
 
-    private static final ArrayList<Long> mActiveEntryIDList = new ArrayList<>();
     private static Boolean mIsDownloadImageCursorNeedsRequery = false;
 
     //private static volatile Boolean mIsDeletingOld = false;
@@ -481,7 +538,7 @@ public class FetcherService extends IntentService {
                             for (MarkItem item : mMarkAsStarredFoundList)
                                 list.add(item.mCaption);
 
-                            ShowEventNotification(joinNotificationText(list),
+                            FetcherNotifications.showEventNotification(FetcherNotifications.joinNotificationText(list),
                                                   R.string.markedAsStarred,
                                                   new Intent(getContext(), HomeActivity.class),
                                                   NOTIFICATION_ID_MANY_ITEMS_MARKED_STARRED, null);
@@ -497,7 +554,7 @@ public class FetcherService extends IntentService {
 
                                 }
 
-                                ShowEventNotification(item.mCaption,
+                                FetcherNotifications.showEventNotification(item.mCaption,
                                                       R.string.markedAsStarred,
                                                       GetEntryActivityIntent(Intent.ACTION_VIEW, entryUri),
                                                       ID, createCancelStarPI( item.mLink, ID ));
@@ -509,7 +566,7 @@ public class FetcherService extends IntentService {
                     }
 
                     if ( newCount > 0 )
-                        ShowEventNotification(getContext().getResources().getQuantityString(R.plurals.number_of_new_entries, newCount, newCount),
+                        FetcherNotifications.showEventNotification(getContext().getResources().getQuantityString(R.plurals.number_of_new_entries, newCount, newCount),
                                               R.string.flym_feeds,
                                               new Intent(getContext(), HomeActivity.class),
                                               NOTIFICATION_ID_NEW_ITEMS_COUNT,
@@ -629,34 +686,6 @@ public class FetcherService extends IntentService {
         return !isCancelRefresh();
     }
 
-    public static boolean isEntryIDActive(long id) {
-        synchronized (mActiveEntryIDList) {
-            return mActiveEntryIDList.contains( id );
-        }
-    }
-    public static void setEntryIDActiveList(ArrayList<Long> list) {
-        synchronized (mActiveEntryIDList) {
-            mActiveEntryIDList.clear();
-            mActiveEntryIDList.addAll( list );
-        }
-    }
-    public static void addActiveEntryID( long value ) {
-        synchronized (mActiveEntryIDList) {
-            if ( !mActiveEntryIDList.contains( value ) )
-                mActiveEntryIDList.add( value );
-        }
-    }
-    public static void removeActiveEntryID( long value ) {
-        synchronized (mActiveEntryIDList) {
-            if ( mActiveEntryIDList.contains( value ) )
-                mActiveEntryIDList.remove( value );
-        }
-    }
-    public static void clearActiveEntryID() {
-        synchronized (mActiveEntryIDList) {
-            mActiveEntryIDList.clear();
-        }
-    }
     private static boolean isDownloadImageCursorNeedsRequery() {
         synchronized (mIsDownloadImageCursorNeedsRequery) {
             return mIsDownloadImageCursorNeedsRequery;
@@ -668,13 +697,6 @@ public class FetcherService extends IntentService {
         }
     }
 
-    public static void CancelStarNotification( long entryID ) {
-        if ( Constants.NOTIF_MGR != null ) {
-            Constants.NOTIF_MGR.cancel((int) entryID);
-            Constants.NOTIF_MGR.cancel(NOTIFICATION_ID_MANY_ITEMS_MARKED_STARRED);
-            Constants.NOTIF_MGR.cancel(NOTIFICATION_ID_NEW_ITEMS_COUNT);
-        }
-    }
 
     private static void mobilizeAllEntries(ExecutorService executor) {
         final String statusText = String(R.string.mobilizeAll);
@@ -1007,14 +1029,6 @@ public class FetcherService extends IntentService {
                 .putExtra(Constants.TITLE_TO_LOAD, title)
                 .putExtra(EXTRA_LABEL_ID_LIST, labelIDs)
                 .putExtra( EXTRA_STAR, star ), false );
-    }
-    public static PendingIntent createCancelStarPI(String link, int notificationID) {
-        Intent intent = new Intent(getContext(), BroadcastActionReciever.class);
-        intent.setAction( Action );
-        intent.putExtra("UnstarArticle", true );
-        intent.putExtra( EXTRA_TEXT, link );
-        intent.putExtra( EXTRA_ID, notificationID );
-        return PendingIntent.getBroadcast(getContext(), GetPendingIntentRequestCode(), intent, PendingIntent.FLAG_IMMUTABLE);
     }
 
     public enum ForceReload {Yes, No}
@@ -1395,7 +1409,7 @@ public class FetcherService extends IntentService {
         int status = Status().Start( statusText, false ); try {
             // Collect feeds that could not update in this pass so the user report
             // can show their name + URL + failure reason.
-            mNotUpdatedFeeds.set( new ArrayList<>() );
+            NotUpdatedFeedsRegistry.reset();
             final ExecutorService executorInner = CreateExecutorService(GetThreadCount()); try {
                 ContentResolver cr = contentResolver();
                 String where = PrefUtils.getBoolean(PrefUtils.REFRESH_ONLY_SELECTED, false) && isFromAutoRefresh ? FeedColumns.IS_AUTO_REFRESH + Constants.DB_IS_TRUE : null;
@@ -1456,38 +1470,12 @@ public class FetcherService extends IntentService {
         return jsonOptions;
     }
 
-    private static final AtomicReference<ArrayList<String[]>> mNotUpdatedFeeds =
-            new AtomicReference<>( new ArrayList<>() );
 
     /**
      * Record a feed that failed to update in the current refresh pass so the
      * user report can list name + URL + reason (see DebugApp.GetNotUpdatedFeeds).
      */
-    private static void addNotUpdatedFeed( String feedId, String title, Exception e ) {
-        final ArrayList<String[]> list = mNotUpdatedFeeds.get();
-        if (list == null)
-            return;
-        String url = "";
-        String name = title != null ? title : "";
-        try ( final Cursor cursor = contentResolver().query(FeedColumns.CONTENT_URI(feedId),
-                new String[]{FeedColumns.NAME, FeedColumns.URL}, null, null, null) ) {
-            if (cursor != null && cursor.moveToFirst()) {
-                final int nameCol = cursor.getColumnIndex(FeedColumns.NAME);
-                final int urlCol = cursor.getColumnIndex(FeedColumns.URL);
-                if (!cursor.isNull(nameCol)) name = cursor.getString(nameCol);
-                if (!cursor.isNull(urlCol)) url = cursor.getString(urlCol);
-            }
-        } catch (Exception ex) {
-            ex.printStackTrace();
-        }
-        list.add(new String[]{feedId, name, url,
-                e != null && e.getMessage() != null ? e.getMessage() : (e != null ? e.toString() : "")});
-    }
 
-    public static ArrayList<String[]> getNotUpdatedFeeds() {
-        final ArrayList<String[]> list = mNotUpdatedFeeds.get();
-        return list == null ? new ArrayList<>() : list;
-    }
 
     public static int refreshFeed(ExecutorService executor, String feedId, long keepDateBorderTime) {
         PrefUtils.putBoolean( STATE_RELOAD_WITH_DEBUG, false );
@@ -1546,46 +1534,6 @@ public class FetcherService extends IntentService {
     }
 
 
-    private static void ShowEventNotification(String text, int captionID, Intent intent, int ID, PendingIntent cancelPI){
-        if ( Build.VERSION.SDK_INT < 26 && !PrefUtils.getBoolean(NOTIFICATIONS_ENABLED, true) )
-            return;
-        PendingIntent contentIntent = PendingIntent.getActivity(getContext(), 0, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(getContext()) //
-                .setContentIntent(contentIntent) //
-                .setSmallIcon(R.mipmap.ic_launcher) //
-                //.setTicker(text) //
-                .setWhen(System.currentTimeMillis()) //
-                .setAutoCancel(true) //
-                .setContentTitle(String(captionID)); //
-        if (Build.VERSION.SDK_INT >= 26 ) {
-            if (ID == NOTIFICATION_ID_NEW_ITEMS_COUNT)
-                builder.setChannelId(UNREAD_NOTIFICATION_CHANNEL_ID);
-            else if ( ID == NOTIFICATION_ID_MANY_ITEMS_MARKED_STARRED )
-                builder.setChannelId(MARKED_AS_STARRED_NOTIFICATION_CHANNEL_ID);
-            else
-                builder.setChannelId(UNREAD_NOTIFICATION_CHANNEL_ID);
-            if ( cancelPI != null )
-                builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, getContext().getString(android.R.string.cancel), cancelPI);
-        } else {
-            if (PrefUtils.getBoolean(PrefUtils.NOTIFICATIONS_VIBRATE, false))
-                builder.setVibrate(new long[]{0, 1000});
-            String ringtone = PrefUtils.getString(PrefUtils.NOTIFICATIONS_RINGTONE, null);
-            if (ringtone != null && ringtone.length() > 0)
-                builder.setSound(Uri.parse(ringtone));
-            if (PrefUtils.getBoolean(PrefUtils.NOTIFICATIONS_LIGHT, false))
-                builder.setLights(0xffffffff, 300, 1000);
-        }
-        Notification nf;
-        if (Build.VERSION.SDK_INT < 16)
-            nf = builder.setContentText(text).build();
-        else
-            nf = new NotificationCompat.BigTextStyle(builder.setContentText(text)).bigText(text).build();
-
-        if (Constants.NOTIF_MGR != null)
-            Constants.NOTIF_MGR.notify(ID, nf);
-    }
 
     /**
      * Builds the text of the "N items marked as starred" notification.
@@ -1596,14 +1544,6 @@ public class FetcherService extends IntentService {
     private static final int NOTIFICATION_MAX_ITEMS = 5;
     private static final int NOTIFICATION_MAX_TEXT_LENGTH = 1024;
 
-    private static String joinNotificationText(ArrayList<String> list) {
-        String text = TextUtils.join(", ", list.subList(0, Math.min(list.size(), NOTIFICATION_MAX_ITEMS)));
-        if (list.size() > NOTIFICATION_MAX_ITEMS)
-            text += " " + getContext().getString(R.string.and_n_more, list.size() - NOTIFICATION_MAX_ITEMS);
-        if (text.length() > NOTIFICATION_MAX_TEXT_LENGTH)
-            text = text.substring(0, NOTIFICATION_MAX_TEXT_LENGTH) + "…";
-        return text;
-    }
 
     //private Uri getEntryUri(String entryLink) {
     //    return EntryColumns.CONTENT_URI(EntryUrlVoc.INSTANCE.get( entryLink ));
