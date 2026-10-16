@@ -240,7 +240,7 @@ public class FetcherService extends IntentService {
      * Внутренняя обёртка: строит reason и передаёт в NotUpdatedFeedsRegistry.
      * Сохраняет старые вызовы addNotUpdatedFeed(feedId, title, e) без изменений.
      */
-    private static void addNotUpdatedFeed(String feedId, String title, Exception e) {
+    static void addNotUpdatedFeed(String feedId, String title, Exception e) {
         if (feedId == null || feedId.isEmpty())
             return;
         String url = "";
@@ -269,16 +269,16 @@ public class FetcherService extends IntentService {
 
     private static final int THREAD_NUMBER = 10;
 
-    private static final int FETCHMODE_DIRECT = 1;
-    private static final int FETCHMODE_REENCODE = 2;
+    static final int FETCHMODE_DIRECT = 1;
+    static final int FETCHMODE_REENCODE = 2;
     public static final int FETCHMODE_EXERNAL_LINK = 3;
 
-    private static final String CHARSET = "charset=";
+    static final String CHARSET = "charset=";
     private static final String CONTENT_TYPE_TEXT_HTML = "text/html";
     private static final String HREF = "href=\"";
 
     private static final String HTML_BODY = "<body";
-    private static final String ENCODING = "encoding=\"";
+    static final String ENCODING = "encoding=\"";
     public static final String CUSTOM_KEEP_TIME = "customKeepTime";
     public static final String CUSTOM_REFRESH_INTERVAL = "customRefreshInterval";
     public static final String IS_ONE_WEB_PAGE = "isOneWebPage";
@@ -1121,7 +1121,7 @@ public class FetcherService extends IntentService {
                     final int status = Status().Start(cursor.getString(titlePosition), false);
                     try {
                         if (isRss)
-                            newCount = ParseRSSAndAddEntries(feedUrl, cursor, keepDateBorderTime, feedID);
+                            newCount = FeedParser.ParseRSSAndAddEntries(feedUrl, cursor, keepDateBorderTime, feedID);
                         else if (isOneWebPage)
                             newCount = OneWebPageParser.INSTANCE.parse(keepDateBorderTime, feedID, feedUrl, jsonOptions, isLoadImages, 0);
                         else {
@@ -1170,274 +1170,7 @@ public class FetcherService extends IntentService {
     //}
 
 
-    public static String ToString (InputStream inputStream, Xml.Encoding encoding ) throws
-    IOException {
-        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-        //InputStream inputStream = connection.getInputStream();
 
-        byte[] byteBuffer = new byte[4096];
-
-        int n;
-        while ((n = inputStream.read(byteBuffer)) > 0) {
-            Status().AddBytes(n);
-            outputStream.write(byteBuffer, 0, n);
-        }
-        String content = outputStream.toString(encoding.name());
-        content = CleanRSS(content);
-
-        return content;
-    }
-
-    private static String ToString (Reader reader ) {
-
-        Scanner scanner = new Scanner(reader).useDelimiter("\\A");
-        String content = scanner.hasNext() ? scanner.next() : "";
-        Status().AddBytes(content.length());
-        content = CleanRSS(content);
-        return content;
-    }
-
-    @NotNull
-    private static String CleanRSS(String content) {
-        content = content.replace(" & ", " &amp; ");
-        content = content.replaceAll("<[a-z]+?:", "<");
-        content = content.replaceAll("</[a-z]+?:", "</");
-        content = content.replace("&mdash;", "-");
-        content = content.replace("&ndash;", "-");
-        content = content.replace((char) 0x1F, ' ');
-        content = content.replace((char) 0x02, ' ');
-        content = content.replace((char) 0x01, ' ');
-        content = content.replace(String.valueOf((char) 0x00), "");
-        { // remove duplicate attrs
-            Matcher matcher = Pattern.compile("xmlns:media=\"[^\"]+\"").matcher(content);
-            int count = 0;
-            while (matcher.find()) {
-                count++;
-                if ( count > 1 ) {
-                    content = matcher.replaceFirst("");
-                    break;
-                }
-            }
-            return content;
-        }
-    }
-
-    private static ContentResolver contentResolver() {
-        return getContext().getContentResolver();
-    }
-    private static String String( int ID ) {
-        return getContext().getString( ID );
-    }
-    private static int ParseRSSAndAddEntries(String feedUrl, Cursor cursor, long keepDateBorderTime, String feedId) {
-        RssAtomParser handler = null;
-
-        int fetchModePosition = cursor.getColumnIndex(FeedColumns.FETCH_MODE);
-        int realLastUpdatePosition = cursor.getColumnIndex(FeedColumns.REAL_LAST_UPDATE);
-        int retrieveFullscreenPosition = cursor.getColumnIndex(FeedColumns.RETRIEVE_FULLTEXT);
-        int autoImageDownloadPosition = cursor.getColumnIndex(FeedColumns.IS_IMAGE_AUTO_LOAD);
-        int titlePosition = cursor.getColumnIndex(FeedColumns.NAME);
-        int urlPosition = cursor.getColumnIndex(FeedColumns.URL);
-        int iconUrlPosition = cursor.getColumnIndex(FeedColumns.ICON_URL);
-
-        Connection connection = null;
-        ContentResolver cr = contentResolver();
-        try {
-
-            connection = new Connection( feedUrl, OKHTTP);
-            String contentType = connection.getContentType();
-            int fetchMode = cursor.getInt(fetchModePosition);
-
-            boolean autoDownloadImages = cursor.isNull(autoImageDownloadPosition) || cursor.getInt(autoImageDownloadPosition) == 1;
-
-            if (fetchMode == 0) {
-                if (contentType != null) {
-                    int index = contentType.indexOf(CHARSET);
-
-                    if (index > -1) {
-                        int index2 = contentType.indexOf(';', index);
-
-                        try {
-                            Xml.findEncodingByName(index2 > -1 ? contentType.substring(index + 8, index2) : contentType.substring(index + 8));
-                            fetchMode = FETCHMODE_DIRECT;
-                        } catch (UnsupportedEncodingException ignored) {
-                            fetchMode = FETCHMODE_REENCODE;
-                        }
-                    } else {
-                        fetchMode = FETCHMODE_REENCODE;
-                    }
-
-                } else {
-                    BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-
-                    char[] chars = new char[20];
-
-                    int length = bufferedReader.read(chars);
-
-                    FetcherService.Status().AddBytes(length);
-
-                    String xmlDescription = new String(chars, 0, length);
-
-                    connection.disconnect();
-                    connection = new Connection(feedUrl, OKHTTP);
-
-                    int start = xmlDescription.indexOf(ENCODING);
-
-                    if (start > -1) {
-                        try {
-                            Xml.findEncodingByName(xmlDescription.substring(start + 10, xmlDescription.indexOf('"', start + 11)));
-                            fetchMode = FETCHMODE_DIRECT;
-                        } catch (UnsupportedEncodingException ignored) {
-                            fetchMode = FETCHMODE_REENCODE;
-                        }
-                    } else {
-                        // absolutely no encoding information found
-                        fetchMode = FETCHMODE_DIRECT;
-                    }
-                }
-
-                ContentValues values = new ContentValues();
-                values.put(FeedColumns.FETCH_MODE, fetchMode);
-                cr.update(FeedColumns.CONTENT_URI(feedId), values, null, null);
-            }
-
-            handler = new RssAtomParser(new Date(cursor.getLong(realLastUpdatePosition)),
-                    keepDateBorderTime,
-                    feedId,
-                    cursor.getString(titlePosition),
-                    feedUrl,
-                    cursor.getInt(retrieveFullscreenPosition) == 1);
-            handler.setFetchImages(NetworkUtils.needDownloadPictures() && autoDownloadImages);
-
-            InputStream inputStream = connection.getInputStream();
-
-            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            String xmlText = ReadAll(inputStream, outputStream);
-
-            if ( xmlText.isEmpty() || connection.getCode() != HttpURLConnection.HTTP_OK ) {
-                connection.disconnect();
-                connection = new Connection( feedUrl, NATIVE );
-                inputStream = connection.getInputStream();
-
-                outputStream = new ByteArrayOutputStream();
-                xmlText = ReadAll(inputStream, outputStream);
-            }
-
-            switch (fetchMode) {
-                default:
-                case FETCHMODE_DIRECT: {
-                    if (contentType != null) {
-                        int index = contentType.indexOf(CHARSET);
-
-                        int index2 = contentType.indexOf(';', index);
-                        parseXml( inputStream,
-                                  Xml.findEncodingByName(index2 > -1 ? contentType.substring(index + 8, index2) : contentType.substring(index + 8)),
-                                  handler);
-
-                    } else
-                        Xml.parse( CleanRSS( xmlText ), handler);
-                    break;
-                }
-
-                case FETCHMODE_REENCODE: {
-                    int start = xmlText.indexOf(ENCODING);
-
-                    if (start > -1) {
-                        parseXml( new StringReader(new String(outputStream.toByteArray(),
-                                                   xmlText.substring(start + 10,
-                                                                     xmlText.indexOf('"', start + 11))).trim()),
-                                  handler );
-                    } else {
-                        // use content type
-                        if (contentType != null) {
-                            int index = contentType.indexOf(CHARSET);
-
-                            if (index > -1) {
-                                int index2 = contentType.indexOf(';', index);
-
-                                try {
-                                    StringReader reader = new StringReader(new String(outputStream.toByteArray(), index2 > -1 ? contentType.substring(
-                                            index + 8, index2) : contentType.substring(index + 8)));
-                                    parseXml(reader, handler);
-                                } catch (Exception ignored) {
-                                }
-                            } else {
-                                StringReader reader = new StringReader(outputStream.toString());
-                                parseXml(reader, handler);
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
-            retrieveFavicon(feedUrl, feedId, handler);
-        } catch(FileNotFoundException e){
-            if (handler == null || (!handler.isDone() && !handler.isCancelled())) {
-                ContentValues values = new ContentValues();
-
-                // resets the fetch mode to determine it again later
-                values.put(FeedColumns.FETCH_MODE, 0);
-
-                values.put(FeedColumns.ERROR, String(R.string.error_feed_error));
-                cr.update(FeedColumns.CONTENT_URI(feedId), values, null, null);
-                FetcherService.Status().SetError( cursor.getString(titlePosition) + ": " + String(R.string.error_feed_error), feedId, "", e);
-                addNotUpdatedFeed( feedId, cursor.getString(titlePosition), e );
-            }
-        } catch(Exception e){
-            if (handler == null || (!handler.isDone() && !handler.isCancelled())) {
-                ContentValues values = new ContentValues();
-
-                // resets the fetch mode to determine it again later
-                values.put(FeedColumns.FETCH_MODE, 0);
-
-                values.put(FeedColumns.ERROR, e.getMessage() != null ? e.getMessage() : String(R.string.error_feed_process));
-                cr.update(FeedColumns.CONTENT_URI(feedId), values, null, null);
-
-                FetcherService.Status().SetError(cursor.getString(titlePosition) + ": " + e.toString(),
-                        feedId, "", e);
-                addNotUpdatedFeed( feedId, cursor.getString(titlePosition), e );
-            }
-        } finally{
-            if (connection != null)
-                connection.disconnect();
-        }
-        return handler != null ? handler.getNewCount() : 0;
-    }
-
-    private static void retrieveFavicon(String feedUrl, String feedId, RssAtomParser handler) throws MalformedURLException {
-        if (handler != null ) {
-            if (handler.getFeedLink() != null)
-                NetworkUtils.retrieveFavicon(getContext(), new URL(handler.getFeedLink()), feedId);
-            else
-                NetworkUtils.retrieveFavicon(getContext(), new URL(feedUrl), feedId);
-        }
-    }
-
-    @NotNull
-    private static String ReadAll(InputStream inputStream, ByteArrayOutputStream outputStream) throws IOException {
-        String xmlText;
-        byte[] byteBuffer = new byte[4096];
-        int n;
-        while ((n = inputStream.read(byteBuffer)) > 0) {
-            FetcherService.Status().AddBytes(n);
-            outputStream.write(byteBuffer, 0, n);
-        }
-        xmlText = outputStream.toString().trim();
-        return xmlText;
-    }
-
-    private static void parseXml( InputStream in, Xml.Encoding encoding, ContentHandler contentHandler) throws IOException, SAXException {
-        Status().ChangeProgress(R.string.parseXml);
-        Xml.parse(ToString(in, encoding).trim(), contentHandler);
-        Status().ChangeProgress("");
-        Status().AddBytes(contentHandler.toString().length());
-    }
-
-    private static void parseXml (Reader reader, ContentHandler contentHandler) throws IOException, SAXException {
-        Status().ChangeProgress(R.string.parseXml);
-        Xml.parse(ToString( reader ), contentHandler);
-        Status().ChangeProgress("");
-        Status().AddBytes(contentHandler.toString().length());
-    }
 
 
     public static void deleteAllFeedEntries( Uri entriesUri, String condition ){
@@ -1575,4 +1308,16 @@ public class FetcherService extends IntentService {
 
 
 
+
+    /** Делегат для совместимости: используйте {@link FeedParser#ToString}. */
+    public static String ToString(InputStream inputStream, Xml.Encoding encoding) throws IOException {
+        return FeedParser.ToString(inputStream, encoding);
+    }
+
+    private static ContentResolver contentResolver() {
+        return getContext().getContentResolver();
+    }
+    private static String String(int ID) {
+        return getContext().getString(ID);
+    }
 }
