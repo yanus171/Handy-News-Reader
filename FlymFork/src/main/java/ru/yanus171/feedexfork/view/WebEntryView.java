@@ -27,8 +27,6 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Color;
-import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -71,7 +69,6 @@ import ru.yanus171.feedexfork.fragment.EntryTextSearch;
 import ru.yanus171.feedexfork.parser.FeedFilters;
 import ru.yanus171.feedexfork.provider.FeedData;
 import ru.yanus171.feedexfork.service.FetcherService;
-import ru.yanus171.feedexfork.service.LongOper;
 import ru.yanus171.feedexfork.utils.ArticleTextExtractor;
 import ru.yanus171.feedexfork.utils.DebugApp;
 import ru.yanus171.feedexfork.utils.Dog;
@@ -91,16 +88,14 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
     public boolean mHasScripts = false;
     public boolean mIsEditingMode = false;
     public boolean mIsFullTextShown = true;
-    private boolean mRetrieveFullText = false;
     public long mLastSetHTMLTime = 0;
     boolean mIsWithTables;
     boolean mWasAutoUnStar = false;
     boolean mLoadTitleOnly = false;
-    private boolean mWasFullTextAutoReload = false;
     boolean mAreImagesDownloadStarted = false;
     int mLastContentHash = 0;
 
-    private int mIsWithTablePos = -1, mEnclosurePos, mRetrieveFullTextPos;
+    private int mIsWithTablePos = -1, mEnclosurePos;
 
     EntryTextSearch mSearch = null;
     HashSet<String> mNotLoadedUrlSet = new HashSet<>();
@@ -108,6 +103,7 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
     private final WebEntryContentLoader mContentLoader;
     private final EntryMenuBuilder mMenuBuilder;
     private final ExtractRuleEditor mExtractEditor;
+    private final FullTextController mFullText;
 
     public WebEntryView(EntryFragment fragment, ViewGroup container, long entryId, int position) {
         super(fragment, entryId, position);
@@ -116,6 +112,7 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
         container.addView(mWebView);
         mView = mWebView;
         mContentLoader = new WebEntryContentLoader(this, mWebView);
+        mFullText = new FullTextController(this);
         mWebView.setListener(this);
         mWebView.mScrollChangeListener = () -> {
             if ( mEntryFragment.mTapZones != null )
@@ -125,7 +122,7 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
 
             if (!mFavorite)
                 return;
-            if (mRetrieveFullText && !mIsFullTextShown)
+            if (mFullText.isRetrieveFullText() && !mIsFullTextShown)
                 return;
             if (!getBoolean("entry_auto_unstart_at_bottom", true))
                 return;
@@ -278,81 +275,34 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
 
     @Override
     public void generateArticleContent() {
+        mFullText.generateArticleContent();
+    }
+
+    void EntryGenerateArticleContentSuper() {
         super.generateArticleContent();
-        if ( mContentWasLoaded )
-            return;
-        setHtml(mEntryFragment.mBaseUri, mEntryFragment.mFilters);
-        Dog.v(String.format("generateArticleContent view.mScrollY  (entry %s) view.mScrollPartY = %f", mEntryId, mScrollPartY));
-        if ( !mWasFullTextAutoReload && !mLoadTitleOnly && mRetrieveFullText && !mIsFullTextShown
-             && mEntryFragment.isCurrentPage( mPosition )
-             && !FetcherService.hasMobilizationTask( mEntryId ) ) {
-            mWasFullTextAutoReload = true;
-            onClickFullText();
-        }
     }
 
     @Override
     public void onClickOriginalText() {
-        mEntryFragment.getActivity().runOnUiThread(() -> {
-            mIsFullTextShown = false;
-            update(true);
-        });
+        mFullText.onClickOriginalText();
     }
 
     @Override
     public void onClickFullText() {
-        UiUtils.RunOnGuiThread( () -> {
-            mIsFullTextShown = true;
-            final boolean alreadyMobilized = FileUtils.INSTANCE.isMobilized(mEntryLink, mCursor);
-
-            if (alreadyMobilized) {
-                mEntryFragment.getActivity().runOnUiThread(() -> update(true));
-            } else
-                LoadFullText(ArticleTextExtractor.MobilizeType.Yes, false, false);
-        } );
+        mFullText.onClickFullText();
     }
 
     public void LoadFullText(final ArticleTextExtractor.MobilizeType mobilize, final boolean isForceReload, final boolean withScripts) {
-        //final BaseActivity activity = (BaseActivity) getActivity();
-        ConnectivityManager connectivityManager = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
-        final NetworkInfo networkInfo = connectivityManager.getActiveNetworkInfo();
-
-        // since we have acquired the networkInfo, we use it for basic checks
-        if (networkInfo != null && networkInfo.getState() == NetworkInfo.State.CONNECTED) {
-            new Thread() {
-                @Override
-                public void run() {
-                    new LongOper(R.string.loadFullText, () -> {
-                        FetcherService.mobilizeEntry(mEntryId,
-                                                     mEntryFragment.mFilters,
-                                                     mobilize,
-                                                     FetcherService.AutoDownloadEntryImages.Yes,
-                                                     false,
-                                                     true,
-                                                     isForceReload,
-                                                     withScripts);
-                        UiUtils.RunOnGuiThread(() -> update( true ) );
-                    });
-                }
-            }.start();
-        } else
-            UiUtils.RunOnGuiThread(() -> UiUtils.showMessage(mEntryFragment.getActivity(), R.string.network_error));
+        mFullText.LoadFullText(mobilize, isForceReload, withScripts);
     }
 
     @Override
     public void onReloadFullText() {
-        UiUtils.RunOnGuiThread(this::ReloadFullText);
+        mFullText.onReloadFullText();
     }
 
     public void ReloadFullText() {
-        int status = FetcherService.Status().Start("Reload fulltext", true);
-        mIsEditingMode = false;
-        update( false );
-        try {
-            LoadFullText(ArticleTextExtractor.MobilizeType.Yes, true, false);
-        } finally {
-            FetcherService.Status().End(status);
-        }
+        mFullText.ReloadFullText();
     }
 
     @Override
@@ -487,9 +437,8 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
         if ( mIsWithTablePos == -1 ) {
             mIsWithTablePos = mCursor.getColumnIndex(FeedData.EntryColumns.IS_WITH_TABLES);
             mEnclosurePos = mCursor.getColumnIndex(FeedData.EntryColumns.ENCLOSURE);
-            mRetrieveFullTextPos = mCursor.getColumnIndex(FeedData.FeedColumns.RETRIEVE_FULLTEXT);
         }
-        mRetrieveFullText = mCursor.getInt(mRetrieveFullTextPos) == 1;
+        mFullText.readRetrieveFullText(mCursor);
         mIsWithTables = mCursor.getInt(mIsWithTablePos) == 1;
         mIsFullTextShown = FileUtils.INSTANCE.isMobilized(mEntryLink, mCursor);
     }
