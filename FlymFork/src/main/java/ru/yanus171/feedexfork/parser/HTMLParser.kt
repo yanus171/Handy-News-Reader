@@ -67,6 +67,7 @@ import ru.yanus171.feedexfork.R
 import ru.yanus171.feedexfork.provider.FeedData.*
 import ru.yanus171.feedexfork.provider.FeedData.EntryColumns.CATEGORY_LIST_SEP
 import ru.yanus171.feedexfork.service.FetcherService.*
+import ru.yanus171.feedexfork.service.FutureWaiter
 import ru.yanus171.feedexfork.service.LongOper.isCancelRefresh
 import ru.yanus171.feedexfork.utils.*
 import ru.yanus171.feedexfork.utils.EntryUrlVoc.remove
@@ -168,12 +169,12 @@ object HTMLParser {
             }
         }
         try {
-            val futures = ArrayList<Future<DownloadResult>>()
+            val futures = ArrayList<Future<FutureWaiter.DownloadResult>>()
             for (item: Item in listItem) {
                 if (isCancelRefresh()) break
                 synchronized(executor) {
                     futures.add(executor.submit(Callable {
-                        val result = DownloadResult()
+                        val result = FutureWaiter.DownloadResult()
                         result.mAttemptNumber = 0
                         result.mTaskID = 0L
                         result.mResultCount = 0
@@ -214,7 +215,7 @@ object HTMLParser {
                     }))
                 }
             }
-            newEntries = FinishExecutionService(statusText, status, futures)
+            newEntries = FutureWaiter.FinishExecutionService(statusText, status, futures)
         } finally {
             Status().End(status)
         }

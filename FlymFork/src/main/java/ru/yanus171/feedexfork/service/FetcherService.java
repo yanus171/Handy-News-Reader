@@ -268,7 +268,6 @@ public class FetcherService extends IntentService {
     public static final String EXTRA_LABEL_ID_LIST = "LABEL_ID_LIST";
 
     private static final int THREAD_NUMBER = 10;
-    private static final int MAX_TASK_ATTEMPT = 3;
 
     private static final int FETCHMODE_DIRECT = 1;
     private static final int FETCHMODE_REENCODE = 2;
@@ -294,7 +293,6 @@ public class FetcherService extends IntentService {
     //private static volatile Boolean mIsDeletingOld = false;
 
     public static final ArrayList<MarkItem> mMarkAsStarredFoundList = new ArrayList<>();
-    private static String mLastProgressText = "";
     private final HashMap<String, HashSet<Long>> mLinkToLabelList = new HashMap<>();
 
     /* Allow different positions of the "rel" attribute w.r.t. the "href" attribute */
@@ -464,7 +462,7 @@ public class FetcherService extends IntentService {
                     notifyChangeOnAllUris(URI_ENTRIES_FOR_FEED, null);
                 }
 
-                ExecutorService executor = CreateExecutorService(GetThreadCount());
+                ExecutorService executor = ExecutorFactory.create(ExecutorFactory.getThreadCount());
                 try {
                     mobilizeAllEntries(executor);
                     downloadAllImages(executor);
@@ -480,7 +478,7 @@ public class FetcherService extends IntentService {
         final boolean isFromAutoRefresh = intent.getBooleanExtra(Constants.FROM_AUTO_REFRESH, false);
 
         if (ACTION_MOBILIZE_FEEDS.equals(intent.getAction())) {
-            ExecutorService executor = CreateExecutorService( GetThreadCount() ); try {
+            ExecutorService executor = ExecutorFactory.create( ExecutorFactory.getThreadCount() ); try {
                 mobilizeAllEntries(executor);
                 downloadAllImages(executor);
             } finally {
@@ -488,7 +486,7 @@ public class FetcherService extends IntentService {
             }
         } else if (ACTION_LOAD_LINK.equals(intent.getAction())) {
             new LongOper(R.string.loadingLink, () -> {
-                ExecutorService executor = CreateExecutorService(GetLoadImageThreadCount()); try {
+                ExecutorService executor = ExecutorFactory.create(ExecutorFactory.getLoadImageThreadCount()); try {
                     Pair<Uri,Boolean> result = LoadLink(GetExtrenalLinkFeedID(),
                              intent.getStringExtra(Constants.URL_TO_LOAD),
                              intent.getStringExtra(Constants.TITLE_TO_LOAD),
@@ -518,7 +516,7 @@ public class FetcherService extends IntentService {
 
                 mMarkAsStarredFoundList.clear();
                 int newCount = 0;
-                ExecutorService executor = CreateExecutorService(GetThreadCount()); try {
+                ExecutorService executor = ExecutorFactory.create(ExecutorFactory.getThreadCount()); try {
                     if ( isFromAutoRefresh )
                         SetNotifyEnabled( false );
                     try {
@@ -706,7 +704,7 @@ public class FetcherService extends IntentService {
             Status().ChangeProgress("");
             try ( Cursor cursor = cr.query(TaskColumns.CONTENT_URI, new String[]{_ID, TaskColumns.ENTRY_ID, TaskColumns.NUMBER_ATTEMPT},
                     TaskColumns.IMG_URL_TO_DL + Constants.DB_IS_NULL, null, null) ) {
-                ArrayList<Future<FetcherService.DownloadResult>> futures = new ArrayList<>();
+                ArrayList<Future<FutureWaiter.DownloadResult>> futures = new ArrayList<>();
                 while (cursor.moveToNext() && !isCancelRefresh()) {
                     final long taskId = cursor.getLong(0);
                     final long entryId = cursor.getLong(1);
@@ -716,10 +714,10 @@ public class FetcherService extends IntentService {
                     }
 
                     final int finalAttemptCount = attemptCount;
-                    futures.add(executor.submit(new Callable<DownloadResult>() {
+                    futures.add(executor.submit(new Callable<FutureWaiter.DownloadResult>() {
                         @Override
-                        public DownloadResult call() {
-                            DownloadResult result = new DownloadResult();
+                        public FutureWaiter.DownloadResult call() {
+                            FutureWaiter.DownloadResult result = new FutureWaiter.DownloadResult();
                             result.mAttemptNumber = finalAttemptCount;
                             result.mTaskID = taskId;
                             result.mResultCount = 0;
@@ -743,7 +741,7 @@ public class FetcherService extends IntentService {
                     }));
                 }
 
-                FinishExecutionService(statusText, status, futures);
+                FutureWaiter.FinishExecutionService(statusText, status, futures);
             }
         } catch (Exception e) {
             Status().SetError(statusText, "", "", e);
@@ -1156,12 +1154,7 @@ public class FetcherService extends IntentService {
         return Long.parseLong(GetExtrenalLinkFeedID());
     }
 
-    public static class DownloadResult{
-        public Long mTaskID;
-        public Integer mAttemptNumber;
-        public Integer mResultCount;
 
-    }
     private static void downloadAllImages( ExecutorService executor ) {
         StatusText.FetcherObservable obs = Status();
         final String statusText = getContext().getString(R.string.AllImages);
@@ -1180,7 +1173,7 @@ public class FetcherService extends IntentService {
     }
 
     private static void downloadAllImagesInternal( ExecutorService executor, String statusText, int status ) {
-        ArrayList<Future<DownloadResult>> futures = new ArrayList<>();
+        ArrayList<Future<FutureWaiter.DownloadResult>> futures = new ArrayList<>();
             ContentResolver cr = contentResolver();
             try ( Cursor cursor = cr.query(TaskColumns.CONTENT_URI, new String[]{_ID, TaskColumns.ENTRY_ID, TaskColumns.IMG_URL_TO_DL,
                     TaskColumns.NUMBER_ATTEMPT, LINK}, TaskColumns.IMG_URL_TO_DL + Constants.DB_IS_NOT_NULL, null, null) ) {
@@ -1194,10 +1187,10 @@ public class FetcherService extends IntentService {
                         attemptNum = cursor.getInt(3);
                     }
                     final int finalNbAttempt = attemptNum;
-                    futures.add( executor.submit(new Callable<DownloadResult>() {
+                    futures.add( executor.submit(new Callable<FutureWaiter.DownloadResult>() {
                         @Override
-                        public DownloadResult call() {
-                            DownloadResult result = new DownloadResult();
+                        public FutureWaiter.DownloadResult call() {
+                            FutureWaiter.DownloadResult result = new FutureWaiter.DownloadResult();
                             result.mAttemptNumber = finalNbAttempt;
                             result.mTaskID = taskId;
                             result.mResultCount = 0;
@@ -1212,7 +1205,7 @@ public class FetcherService extends IntentService {
                     }) );
                 }
             }
-            FinishExecutionService( statusText, status, futures);
+            FutureWaiter.FinishExecutionService( statusText, status, futures);
             if ( isDownloadImageCursorNeedsRequery() ) {
                 setDownloadImageCursorNeedsRequery( false );
                 downloadAllImages( executor );
@@ -1222,82 +1215,22 @@ public class FetcherService extends IntentService {
      * Per-future wait before we give up on a network task. The OkHttp/Native
      * read timeout is 10s ("connection_timeout"), but it resets on every chunk,
      * so a server that drips bytes just fast enough can park a pool thread
-     * forever; FinishExecutionService() (which awaits every future) would
+     * forever; FutureWaiter.FinishExecutionService() (which awaits every future) would
      * otherwise make the whole refresh stall silently at e.g. "479/1000" with
      * no error. 30s is well above the 10s budget of any healthy feed yet small
      * enough to keep the progress counter moving. Skipped tasks stay in the DB
      * (NUMBER_ATTEMPT untouched) and are retried by the next run.
      */
-    public static final long FUTURE_GET_TIMEOUT_MS = 30 * 1000; // 30s
-    public static int FinishExecutionService( String statusText,
-                                              int status,
-                                              ArrayList<Future<DownloadResult>> futures) {
-        final ArrayList<ContentProviderOperation> operations = new ArrayList<>();
-        int countOK = 0;
-        mLastProgressText = "";
-        Status().Change(status, statusText + String.format(" %d/%d", 0, futures.size()));
-        for ( Future<DownloadResult> item: futures ) {
-            try {
-                if ( isCancelRefresh() ) {
-                    item.cancel(false );
-                    continue;
-                }
-                final DownloadResult result;
-                try {
-                    result = item.get( FUTURE_GET_TIMEOUT_MS, TimeUnit.MILLISECONDS );
-                } catch ( java.util.concurrent.TimeoutException te ) {
-                    item.cancel( false );
-                    continue;
-                }
-                final String progressText = statusText + String.format(" %d/%d", futures.indexOf( item ) + 1, futures.size());
-                if ( !progressText.equals( mLastProgressText ) ) {
-                    mLastProgressText = progressText;
-                    Status().Change(status, progressText);
-                }
-                if (result.mResultCount > 0 ) {
-                    countOK += result.mResultCount;// If we are here, everything WAS OK
-                    if ( operations != null && result.mTaskID != null )
-                        operations.add(ContentProviderOperation.newDelete(TaskColumns.CONTENT_URI(result.mTaskID)).build());
-                } else if ( operations != null ) {
-                    if (result.mAttemptNumber + 1 > MAX_TASK_ATTEMPT) {
-                        operations.add(ContentProviderOperation.newDelete(TaskColumns.CONTENT_URI(result.mTaskID)).build());
-                    } else {
-                        ContentValues values = new ContentValues();
-                        values.put(TaskColumns.NUMBER_ATTEMPT, result.mAttemptNumber + 1);
-                        operations.add(ContentProviderOperation.newUpdate(TaskColumns.CONTENT_URI(result.mTaskID)).withValues(values).build());
-                    }
-                }
-            } catch (Exception e) {
-                e.printStackTrace();//DebugApp.AddErrorToLog( null ,e );
-            }
-        }
-        if (!operations.isEmpty()) {
-            new Thread() {
-                @Override public void run() {
-                    int status = Status().Start( R.string.applyOperations, false );
-                    try {
-                        contentResolver().applyBatch(FeedData.AUTHORITY, operations);
-                    } catch (Throwable ignored) {
-
-                    } finally {
-                        Status().End( status );
-                    }
-                }
-            }.start();
-
-        }
-        return countOK;
-    }
     public static void downloadEntryImages( final String feedId, final long entryId, final String entryLink, final ArrayList<String> imageList ) {
         final StatusText.FetcherObservable obs = Status();
         final String statusText = getContext().getString(R.string.article_images_downloading);
         int status = obs.Start( statusText, true); try {
             int downloadedCount = 0;
-            ExecutorService executor = CreateExecutorService(GetLoadImageThreadCount()); try {
-                ArrayList<Future<DownloadResult>> futures = new ArrayList<>();
+            ExecutorService executor = ExecutorFactory.create(ExecutorFactory.getLoadImageThreadCount()); try {
+                ArrayList<Future<FutureWaiter.DownloadResult>> futures = new ArrayList<>();
                 for( final String imgPath: imageList ) {
                     futures.add( executor.submit(() -> {
-                        DownloadResult result = new DownloadResult();
+                        FutureWaiter.DownloadResult result = new FutureWaiter.DownloadResult();
                         result.mResultCount = 0;
                         try {
                             if (!isCancelRefresh() && isEntryIDActive(entryId)) {
@@ -1310,7 +1243,7 @@ public class FetcherService extends IntentService {
                         return result;
                     }));
                 }
-                downloadedCount = FinishExecutionService(statusText, status, futures );
+                downloadedCount = FutureWaiter.FinishExecutionService(statusText, status, futures );
                 //Dog.v( "downloadedCount = " + downloadedCount );
             } finally {
                 executor.shutdown();
@@ -1325,33 +1258,7 @@ public class FetcherService extends IntentService {
         }
     }
 
-    public static ExecutorService CreateExecutorService( int threadCount ) {
-        return Executors.newFixedThreadPool( threadCount, new ThreadFactory() {
-            @Override
-            public Thread newThread(Runnable runnable) {
-                Thread thread = new Thread( runnable );
-                thread.setPriority( MIN_PRIORITY );
-                return thread;
-            }
-        } );
-    }
 
-    private static int GetThreadCount() {
-        int threadCount = PrefUtils.getIntFromText("thread_count", 5  );
-        if ( threadCount < 1 )
-            threadCount = 1;
-        else if ( threadCount > 100 )
-            threadCount = 100;
-        return threadCount;
-    }
-    private static int GetLoadImageThreadCount() {
-        int threadCount = PrefUtils.getIntFromText( MAX_IMAGE_DOWNLOAD_COUNT, GetThreadCount() );
-        if ( threadCount < 1 )
-            threadCount = GetThreadCount();
-        else if ( threadCount > 100 )
-            threadCount = 100;
-        return threadCount;
-    }
 
     private static void deleteOldEntries(final long defaultKeepDateBorderTime) {
         if ( isCancelRefresh() )
@@ -1410,11 +1317,11 @@ public class FetcherService extends IntentService {
             // Collect feeds that could not update in this pass so the user report
             // can show their name + URL + failure reason.
             NotUpdatedFeedsRegistry.reset();
-            final ExecutorService executorInner = CreateExecutorService(GetThreadCount()); try {
+            final ExecutorService executorInner = ExecutorFactory.create(ExecutorFactory.getThreadCount()); try {
                 ContentResolver cr = contentResolver();
                 String where = PrefUtils.getBoolean(PrefUtils.REFRESH_ONLY_SELECTED, false) && isFromAutoRefresh ? FeedColumns.IS_AUTO_REFRESH + Constants.DB_IS_TRUE : null;
                 final String[] projection = new String[]{FeedColumns._ID, FeedColumns.LAST_UPDATE, FeedColumns.OPTIONS};
-                ArrayList<Future<DownloadResult>> futures = new ArrayList<>();
+                ArrayList<Future<FutureWaiter.DownloadResult>> futures = new ArrayList<>();
                 try ( final Cursor cursor = groupID != null ?
                     cr.query(FeedColumns.FEEDS_FOR_GROUPS_CONTENT_URI(groupID), projection, null, null, null) :
                     cr.query(FeedColumns.CONTENT_URI, projection, where, null, null) ) {
@@ -1436,7 +1343,7 @@ public class FetcherService extends IntentService {
                         }
                         final String feedId = cursor.getString(0);
                         futures.add(executor.submit(() -> {
-                            DownloadResult result = new DownloadResult();
+                            FutureWaiter.DownloadResult result = new FutureWaiter.DownloadResult();
                             result.mResultCount = 0;
                             try {
                                 if (!isCancelRefresh())
@@ -1452,7 +1359,7 @@ public class FetcherService extends IntentService {
                         }));
                     }
                 }
-                return FinishExecutionService( statusText, status, futures );
+                return FutureWaiter.FinishExecutionService( statusText, status, futures );
             } finally {
                 executorInner.shutdown();
             }
