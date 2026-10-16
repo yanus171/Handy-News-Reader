@@ -116,7 +116,7 @@ class PDFViewEntryView(fragment: EntryFragment, private val mContainer: ViewGrou
                     private fun showPageJumpMenu( page: Int  ) {
                         AlertDialog.Builder(context)
                             .setMessage( context.getString( R.string.page_jump_PDF_confirm, page ) )
-                            .setPositiveButton( android.R.string.ok ) { dialog, _ -> mPDFView.jumpTo(page) }
+                            .setPositiveButton( android.R.string.ok ) { _, _ -> mPDFView.jumpTo(page) }
                             .setNeutralButton( android.R.string.cancel ){ dialog, _ -> dialog.dismiss() }
                             .show()
                     }
@@ -293,11 +293,7 @@ class PDFViewEntryView(fragment: EntryFragment, private val mContainer: ViewGrou
         if (item.itemId == R.id.menu_zoom_shift_enabled )
             toggleZoomShiftEnabled()
         else if ( item.itemId == R.id.menu_share )
-            share()
-    }
-
-    private fun share() {
-        share( mPDFView.context, Uri.parse(mEntryLink), mTitle )
+            shareEntry()
     }
 
     private fun toggleZoomShiftEnabled() {
@@ -316,7 +312,7 @@ class PDFViewEntryView(fragment: EntryFragment, private val mContainer: ViewGrou
 
     override fun setupControlPanelButtonActions() {
         super.setupControlPanelButtonActions()
-        setupButtonAction( R.id.btn_share, false) { share() }
+        setupButtonAction( R.id.btn_share, false) { shareEntry() }
         mScrollAndPosition.setupControlPanelButtonActions( this )
     }
 

@@ -522,6 +522,11 @@ public abstract class EntryView {
         }
     }
 
+    public void shareEntry() {
+        if (mEntryLink != null)
+            share(getContext(), Uri.parse(mEntryLink), mTitle);
+    }
+
     public static void share( Context context, Uri entryUri, String title ) {
         final Intent intent = new Intent(Intent.ACTION_SEND);
         intent.putExtra(Intent.EXTRA_SUBJECT, title);

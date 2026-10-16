@@ -95,7 +95,8 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
     boolean mAreImagesDownloadStarted = false;
     int mLastContentHash = 0;
 
-    private int mIsWithTablePos = -1, mEnclosurePos;
+    private int mIsWithTablePos = -1;
+    int mEnclosurePos;
 
     EntryTextSearch mSearch = null;
     HashSet<String> mNotLoadedUrlSet = new HashSet<>();
@@ -104,6 +105,8 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
     private final EntryMenuBuilder mMenuBuilder;
     private final ExtractRuleEditor mExtractEditor;
     private final FullTextController mFullText;
+    private final EntryImageController mImages;
+    private final EnclosureController mEnclosure;
 
     public WebEntryView(EntryFragment fragment, ViewGroup container, long entryId, int position) {
         super(fragment, entryId, position);
@@ -113,6 +116,8 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
         mView = mWebView;
         mContentLoader = new WebEntryContentLoader(this, mWebView);
         mFullText = new FullTextController(this);
+        mImages = new EntryImageController(this);
+        mEnclosure = new EnclosureController(this);
         mWebView.setListener(this);
         mWebView.mScrollChangeListener = () -> {
             if ( mEntryFragment.mTapZones != null )
@@ -317,55 +322,9 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
 
     @Override
     public void onClickEnclosure() {
-        mEntryFragment.getActivity().runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                final String enclosure = mCursor.getString(mEnclosurePos);
-
-                final int position1 = enclosure.indexOf(Constants.ENCLOSURE_SEPARATOR);
-                final int position2 = enclosure.indexOf(Constants.ENCLOSURE_SEPARATOR, position1 + DrawerAdapter.FIRST_ENTRY_POS());
-
-                final Uri uri = Uri.parse(enclosure.substring(0, position1));
-                final String filename = uri.getLastPathSegment();
-
-                new AlertDialog.Builder(getContext())
-                        .setTitle(R.string.open_enclosure)
-                        .setMessage(getContext().getString(R.string.file) + ": " + filename)
-                        .setPositiveButton(R.string.open_link, new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialog, int which) {
-                                showEnclosure(uri, enclosure, position1, position2);
-                            }
-                        }).setNegativeButton(R.string.download_and_save, new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialog, int which) {
-                                try {
-                                    DownloadManager.Request r = new DownloadManager.Request(uri);
-                                    r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
-                                    r.allowScanningByMediaScanner();
-                                    r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                                    DownloadManager dm = (DownloadManager) MainApplication.getContext().getSystemService(Context.DOWNLOAD_SERVICE);
-                                    dm.enqueue(r);
-                                } catch (Exception e) {
-                                    UiUtils.showMessage(mEntryFragment.getActivity(), R.string.error);
-                                }
-                            }
-                        }).show();
-            }
-        });
+        mEnclosure.onClickEnclosure();
     }
 
-    private void showEnclosure(Uri uri, String enclosure, int position1, int position2) {
-        try {
-            mEntryFragment.getActivity().startActivityForResult(new Intent(Intent.ACTION_VIEW).setDataAndType(uri, enclosure.substring(position1 + DrawerAdapter.FIRST_ENTRY_POS(), position2)), 0);
-        } catch (Exception e) {
-            try {
-                mEntryFragment.getActivity().startActivityForResult(new Intent(Intent.ACTION_VIEW, uri), 0); // fallbackmode - let the browser handle this
-            } catch (Throwable t) {
-                UiUtils.showMessage(mEntryFragment.getActivity(), t.getMessage());
-            }
-        }
-    }
 
     @Override
     public void onStartVideoFullScreen() {
@@ -388,37 +347,21 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
 
     @Override
     public void downloadImage(final String url) {
-        new Thread(() -> {
-            resetCancelRefresh();
-            int status = FetcherService.Status().Start(getContext().getString(R.string.downloadImage), true);
-            try {
-                NetworkUtils.downloadImage(mEntryId, mEntryLink, url, false, true);
-            } catch (IOException e) {
-                e.printStackTrace();
-            } finally {
-                FetcherService.Status().End(status);
-            }
-
-        }).start();
+        mImages.downloadImage(url);
     }
 
     @Override
     public void downloadNextImages() {
-        UiUtils.RunOnGuiThread(() -> {
-            FetcherService.mMaxImageDownloadCount += PrefUtils.getImageDownloadCount();
-            UpdateImagesAndLinks(true);
-        });
-
+        mImages.downloadNextImages();
     }
 
     @Override
     public void downloadAllImages() {
-        UiUtils.RunOnGuiThread(this::DownloadAllImages);
+        mImages.downloadAllImages();
     }
 
     public void DownloadAllImages() {
-        FetcherService.mMaxImageDownloadCount = 0;
-        UpdateImagesAndLinks(true);
+        mImages.DownloadAllImages();
     }
 
     @Override
@@ -456,11 +399,6 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
         else if ( mEntryFragment.mTapZones != null )
             DisableTapActionsIfVideo();
         mLoadTitleOnly = false;
-    }
-
-    void shareEntry() {
-        if (mEntryLink != null)
-            share( getContext(), Uri.parse(mEntryLink), mCursor.getString(mTitlePos) );
     }
 
     @Override
