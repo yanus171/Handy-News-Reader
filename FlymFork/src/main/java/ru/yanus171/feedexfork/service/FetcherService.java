@@ -917,11 +917,11 @@ public class FetcherService extends IntentService {
     }
 
 
-    public static Intent GetActionIntent( String action, Uri uri, Class<?> class1 ) {
-        return new Intent(action, uri).setPackage( getContext().getPackageName() ).setClass( getContext(), class1 );
+    public static Intent GetActionIntent(String action, Uri uri, Class<?> class1) {
+        return LinkLoader.GetActionIntent(action, uri, class1);
     }
-    public static Intent GetEntryActivityIntent(String action, Uri uri ) {
-        return GetActionIntent( action, uri, EntryActivity.class );
+    public static Intent GetEntryActivityIntent(String action, Uri uri) {
+        return LinkLoader.GetEntryActivityIntent(action, uri);
     }
     public static Intent GetIntent( String extra ) {
         return new Intent(getContext(), FetcherService.class).putExtra(extra, true );
@@ -943,28 +943,8 @@ public class FetcherService extends IntentService {
 //        getContext().startActivity( intent );
 //    }
 
-    public static Uri GetEntryUri( final String url ) {
-        Long id = EntryUrlVoc.INSTANCE.get( url );
-        return id == null ? null : EntryColumns.CONTENT_URI(id);
-
-//        Timer timer = new Timer( "GetEnryUri" );
-//        Uri entryUri = null;
-//        String url1 = url.replace("https:", "http:");
-//        String url2 = url.replace("http:", "https:");
-//        ContentResolver cr = contentResolver();
-//        Cursor cursor = cr.query(EntryColumns.CONTENT_URI,
-//                new String[]{_ID, EntryColumns.FEED_ID},
-//                LINK + "='" + url1 + "'" + DB_OR + LINK + "='" + url2 + "'",
-//                null,
-//                null);
-//        try {
-//            if (cursor.moveToFirst())
-//                entryUri = Uri.withAppendedPath( EntryColumns.ENTRIES_FOR_FEED_CONTENT_URI( cursor.getString(1) ), cursor.getString(0) );
-//        } finally {
-//            cursor.close();
-//        }
-//        timer.End();
-//        return entryUri;
+    public static Uri GetEntryUri(final String url) {
+        return LinkLoader.GetEntryUri(url);
     }
     public static Pair<Uri,Boolean> LoadLink(final String feedID,
                                              final String url,
@@ -976,59 +956,9 @@ public class FetcherService extends IntentService {
                                              AutoDownloadEntryImages autoDownloadEntryImages,
                                              boolean isLoadingLinkStatus,
                                              boolean setReadDate ) {
-        boolean load;
-        Dog.v( "LoadLink " + url );
-
-        final ContentResolver cr = contentResolver();
-        final int status = isLoadingLinkStatus ? FetcherService.Status().Start(getContext().getString(R.string.loadingLink), false) : -1;
-        try {
-            Uri entryUri = GetEntryUri( url );
-            if ( entryUri != null ) {
-                load = (forceReload == ForceReload.Yes);
-                if (load) {
-                    ContentValues values = new ContentValues();
-                    values.put(DATE, (new Date()).getTime());
-                    if ( setReadDate )
-                        values.put(EntryColumns.READ_DATE, (new Date()).getTime());
-                    cr.update(entryUri, values, null, null);//operations.add(ContentProviderOperation.newUpdate(entryUri).withValues(values).build());
-                }
-            } else {
-
-                ContentValues values = new ContentValues();
-                values.put(EntryColumns.TITLE, title);
-                values.put(EntryColumns.SCROLL_POS, 0);
-                //values.put(EntryColumns.ABSTRACT, NULL);
-                //values.put(EntryColumns.IMAGE_URL, NULL);
-                //values.put(EntryColumns.AUTHOR, NULL);
-                //values.put(EntryColumns.ENCLOSURE, NULL);
-                values.put(DATE, (new Date()).getTime());
-                if ( setReadDate )
-                    values.put(EntryColumns.READ_DATE, (new Date()).getTime());
-                values.put(LINK, url);
-                values.put(EntryColumns.IS_WITH_TABLES, 0);
-                values.put(EntryColumns.IS_SCROLL_ZOOM, 1);
-                values.put(EntryColumns.IMAGES_SIZE, 0);
-                if ( isStarred )
-                    PutFavorite(values, true);
-                //values.put(EntryColumns.MOBILIZED_HTML, enclosureString);
-                //values.put(EntryColumns.ENCLOSURE, enclosureString);
-                entryUri = cr.insert(EntryColumns.ENTRIES_FOR_FEED_CONTENT_URI(feedID), values);
-                EntryUrlVoc.INSTANCE.set( url, entryUri );
-                load = true;
-            }
-
-            if ( forceReload == ForceReload.Yes )
-                FileUtils.INSTANCE.deleteMobilized( entryUri );
-
-            if ( load && !isCancelRefresh() ) {
-                final long entryId = Long.parseLong(entryUri.getLastPathSegment());
-                mobilizeEntry( entryId, filters, ArticleTextExtractor.MobilizeType.Yes, autoDownloadEntryImages, true, isShowError, false, false);
-            }
-            return new Pair<>(entryUri, load);
-        } finally {
-            FetcherService.Status().End(status);
-        }
-        //stopForeground( true );
+        return LinkLoader.LoadLink(feedID, url, title, filters, forceReload,
+                                   isShowError, isStarred, autoDownloadEntryImages,
+                                   isLoadingLinkStatus, setReadDate);
     }
 
     private static String mExtrenalLinkFeedID = "";
