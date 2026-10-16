@@ -660,250 +660,7 @@ public class FetcherService extends IntentService {
 
     }
 
-    public static AutoDownloadEntryImages IsAutoDownloadImages(String feedId) {
-        final ContentResolver cr = contentResolver();
-        AutoDownloadEntryImages result = AutoDownloadEntryImages.Yes;
-        try ( Cursor curFeed = cr.query( FeedColumns.CONTENT_URI( feedId ), new String[] { FeedColumns.IS_IMAGE_AUTO_LOAD }, null, null, null ) ) {
-            if (curFeed.moveToFirst())
-                result = curFeed.isNull(0) || curFeed.getInt(0) == 1 ? AutoDownloadEntryImages.Yes : AutoDownloadEntryImages.No;
-        }
-        return result;
-    }
 
-    public enum AutoDownloadEntryImages {Yes, No}
-
-
-    static boolean isOptionsAttrOn(Cursor entryCursor, String attrName) {
-        boolean result = false;
-        final int optionsCol = entryCursor.getColumnIndex(FeedColumns.OPTIONS);
-        final String jsonText = entryCursor.isNull(optionsCol) ? "" : entryCursor.getString(optionsCol);
-        if (!jsonText.isEmpty())
-            try {
-                JSONObject jsonOptions = new JSONObject(jsonText);
-                result = jsonOptions.has(attrName) && jsonOptions.getBoolean(attrName);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        return result;
-    }
-    @SuppressLint("Range")
-    public static boolean mobilizeEntry(final long entryId,
-                                        FeedFilters filters,
-                                        final ArticleTextExtractor.MobilizeType mobilize,
-                                        final AutoDownloadEntryImages autoDownloadEntryImages,
-                                        final boolean isCorrectTitle,
-                                        final boolean isShowError,
-                                        final boolean isForceReload,
-                                        final boolean withScripts ) {
-        boolean success = false;
-        ClearContentStepToFile();
-        ContentResolver cr = contentResolver();
-        Uri entryUri = EntryColumns.CONTENT_URI(entryId);
-        String feedId = "";
-        try ( Cursor entryCursor = cr.query(entryUri, null, null, null, null) ) {
-
-            if (entryCursor.moveToFirst()) {
-                final int titleCol = entryCursor.getColumnIndex(EntryColumns.TITLE);
-                String title = entryCursor.isNull(titleCol) ? "" : entryCursor.getString(titleCol);
-                feedId = entryCursor.getString(entryCursor.getColumnIndex(EntryColumns.FEED_ID));
-                int status = Status().Start( feedId.equals( GetExtrenalLinkFeedID() ) ? "" : title, isShowError ); try {
-
-                    int linkPos = entryCursor.getColumnIndex(LINK);
-                    String link = entryCursor.getString(linkPos);
-                    try {
-
-                        if (FB2.IsFB2(link))
-                            return FB2.loadLocalFile( entryId, link );
-                        else if (EPUB.Is(link))
-                            return EPUB.loadLocalFile( entryId, link);
-                        String linkToLoad = HTMLParser.INSTANCE.replaceTomorrow(link).trim();
-                        linkToLoad = applyDateTemplate(linkToLoad);
-
-                        if (isLinkToLoad(linkToLoad.toLowerCase()) && (isForceReload || !FileUtils.INSTANCE.isMobilized(link, entryCursor))) { // If we didn't already mobilized it
-                            int abstractHtmlPos = entryCursor.getColumnIndex(EntryColumns.ABSTRACT);
-
-                            Connection connection = null;
-                            Document doc = null;
-                            final String contentIndicator = getContentIndicator(entryCursor, abstractHtmlPos);
-                            try {
-                                connection = new Connection(linkToLoad, OKHTTP);
-                                Status().ChangeProgress(R.string.extractContent);
-
-                                if (isCancelRefresh())
-                                    return false;
-                                doc = Jsoup.parse(connection.getInputStream(), null, "");
-                                for (Element el : doc.getElementsByTag("meta")) {
-                                    if (el.hasAttr("content") &&
-                                            el.hasAttr("http-equiv") &&
-                                            el.attr("http-equiv").equals("refresh")) {
-                                        String s = el.attr("content");
-                                        if (s.contains("http")) {
-                                            link = s.replaceFirst("\\d+;URL=", "");
-                                            connection.disconnect();
-                                            connection = new Connection(link, OKHTTP);
-                                            doc = Jsoup.parse(connection.getInputStream(), null, "");
-                                        }
-                                        break;
-                                    }
-                                }
-                            } finally {
-                                if (connection != null)
-                                    connection.disconnect();
-                            }
-
-                            ClearContentStepToFile();
-                            SaveContentStepToFile(doc, "Jsoup.parse.connection.getInputStream");
-                            //if ( entryCursor.isNull( titlePos ) || title == null || title.isEmpty() || title.startsWith("http")  ) {
-                            if (isCorrectTitle) {
-                                Elements titleEls = doc.getElementsByTag("title");
-                                if (!titleEls.isEmpty())
-                                    title = titleEls.first().text();
-                            }
-
-                            ContentValues values = new ContentValues();
-
-                            setDate(entryId, feedId, entryCursor, link, doc, values);
-
-                            if (isCorrectTitle && title.isEmpty())
-                                title = extractTitle(doc.toString());
-
-                            ArrayList<String> categoryList = new ArrayList<>();
-                            String mobilizedHtml = ArticleTextExtractor.extractContent(doc,
-                                    link,
-                                    contentIndicator,
-                                    filters,
-                                    mobilize,
-                                    categoryList,
-                                    !feedId.equals(GetExtrenalLinkFeedID()),
-                                    entryCursor.getInt(entryCursor.getColumnIndex(EntryColumns.IS_WITH_TABLES)) == 1,
-                                    withScripts);
-                            Status().ChangeProgress("");
-
-                            if (mobilizedHtml != null) {
-
-                                if (!categoryList.isEmpty())
-                                    values.put(EntryColumns.CATEGORIES, TextUtils.join(CATEGORY_LIST_SEP, categoryList));
-                                else
-                                    values.putNull(EntryColumns.CATEGORIES);
-
-                            }
-                            FileUtils.INSTANCE.saveMobilizedHTML(link, mobilizedHtml, values);
-
-                            {
-                                final int favCol = entryCursor.getColumnIndex(IS_FAVORITE);
-                                final boolean isFavorite = !entryCursor.isNull(favCol) && entryCursor.getInt(favCol) == 1;
-                                if (!title.isEmpty() &&
-                                        (entryCursor.isNull(titleCol) || isCorrectTitle || (!isFavorite && !isOptionsAttrOn(entryCursor, IS_ONE_WEB_PAGE))))
-                                    values.put(EntryColumns.TITLE, title);
-                            }
-                            ArrayList<String> imgUrlsToDownload = new ArrayList<>();
-                            if (autoDownloadEntryImages == AutoDownloadEntryImages.Yes && NetworkUtils.needDownloadPictures())
-                                HtmlUtils.replaceImageURLs(mobilizedHtml, "", entryId, link, true, imgUrlsToDownload, null, mMaxImageDownloadCount, null);
-
-                            String mainImgUrl;
-                            if (!imgUrlsToDownload.isEmpty())
-                                mainImgUrl = HtmlUtils.getMainImageURL(imgUrlsToDownload);
-                            else
-                                mainImgUrl = HtmlUtils.getMainImageURL(mobilizedHtml);
-
-                            if (mainImgUrl != null)
-                                values.put(EntryColumns.IMAGE_URL, mainImgUrl);
-
-                            if (filters != null && filters.isEntryFiltered(title, "", link, mobilizedHtml, categoryList.toArray(new String[0]))) {
-                                cr.delete(entryUri, null, null);
-                            } else {
-                                if (filters != null && filters.isMarkAsStarred(title, "", link, mobilizedHtml, categoryList.toArray(new String[0])))
-                                    PutFavorite(values, true);
-                                cr.update(entryUri, values, null, null);
-                                if (!imgUrlsToDownload.isEmpty())
-                                    addImagesToDownload(String.valueOf(entryId), imgUrlsToDownload);
-                            }
-                            success = true;
-                        } else { // We already mobilized it
-                            success = true;
-                            //operations.add(ContentProviderOperation.newDelete(TaskColumns.CONTENT_URI(taskId)).build());
-                        }
-                    } catch (Exception e) {
-                        Status().End(status);
-                        e.printStackTrace();
-                        if (isShowError && !feedId.isEmpty()) {
-                            String title_ = "";
-                            Cursor cursor = cr.query(FeedColumns.CONTENT_URI(feedId), new String[]{FeedColumns.NAME}, null, null, null);
-                            if (cursor.moveToFirst() && cursor.isNull(0))
-                                title_ = cursor.getString(0);
-                            cursor.close();
-                            Status().SetError(title_ + ": ", "", String.valueOf(entryId), e);
-                        }
-                    }
-                } finally {
-                    Status().End( status );
-                }
-            }
-        }
-
-        return success;
-    }
-
-
-    @Nullable
-    private static String getContentIndicator(Cursor entryCursor, int abstractHtmlPos) {
-        String contentIndicator = null;
-        // Try to find a text indicator for better content extraction
-        String text = entryCursor.getString(abstractHtmlPos);
-        if (!TextUtils.isEmpty(text)) {
-            text = Html.fromHtml(text).toString();
-            if (text.length() > 60) {
-                contentIndicator = text.substring(20, 40);
-            }
-        }
-        return contentIndicator;
-    }
-
-    @NonNull
-    private static String applyDateTemplate(String linkToLoad) {
-        Pattern rx = Pattern.compile("\\{(.+)\\}");
-        final Matcher matcher = rx.matcher(linkToLoad);
-
-        if (matcher.find()) {
-            Calendar date = Calendar.getInstance();
-            linkToLoad = linkToLoad.replace(matcher.group(0), new SimpleDateFormat(matcher.group(1)).format(new Date(date.getTimeInMillis())));
-        }
-        return linkToLoad;
-    }
-
-    private static void setDate(long entryId, String feedId, Cursor entryCursor, String link, Document doc, ContentValues values) {
-        String dateText = "";
-        if ( isOptionsAttrOn(entryCursor, IS_RSS) || feedId.equals(GetExtrenalLinkFeedID()) )
-            return;
-        Element element = ArticleTextExtractor.getDateElementFromPref(doc, link);
-        if (element != null) {
-            for (Element el : element.getAllElements())
-                if (el.hasText())
-                    dateText += el.ownText() + " ";
-            dateText = dateText.trim();
-        } else {
-            try {
-                dateText = doc.getElementsByTag("time").first().attr("datetime");
-            } catch (Exception ignored) {
-
-            }
-        }
-        if ( dateText.isEmpty() )
-            return;
-        Date date = null;
-        final String format = ArticleTextExtractor.getDataForUrlFromPref(link, PrefUtils.getString(PrefUtils.DATE_EXTRACT_RULES, ""));
-        if (!format.isEmpty()) {
-            try {
-                date = new SimpleDateFormat(format, Locale.getDefault()).parse(dateText);
-            } catch (ParseException e) {
-                Status().SetError(format, feedId, String.valueOf(entryId), e);
-            }
-        } else
-            date = parseDate(dateText, 0);
-        if (date != null)
-            values.put(DATE, date.getTime());
-        Dog.v("date = " + dateText);
-    }
 
     public static boolean isLinkToLoad( String link ) {
         return  !link.endsWith( "mp3" ) &&
@@ -1319,5 +1076,25 @@ public class FetcherService extends IntentService {
     }
     private static String String(int ID) {
         return getContext().getString(ID);
+    }
+
+    public enum AutoDownloadEntryImages {Yes, No}
+
+    /** Делегат: используйте {@link EntryMobilizer#mobilizeEntry}. */
+    public static boolean mobilizeEntry(final long entryId,
+                                        FeedFilters filters,
+                                        final ArticleTextExtractor.MobilizeType mobilize,
+                                        final AutoDownloadEntryImages autoDownloadEntryImages,
+                                        final boolean isCorrectTitle,
+                                        final boolean isShowError,
+                                        final boolean isForceReload,
+                                        final boolean withScripts) {
+        return EntryMobilizer.mobilizeEntry(entryId, filters, mobilize, autoDownloadEntryImages,
+                                            isCorrectTitle, isShowError, isForceReload, withScripts);
+    }
+
+    /** Делегат: используйте {@link EntryMobilizer#IsAutoDownloadImages}. */
+    public static AutoDownloadEntryImages IsAutoDownloadImages(String feedId) {
+        return EntryMobilizer.IsAutoDownloadImages(feedId);
     }
 }
