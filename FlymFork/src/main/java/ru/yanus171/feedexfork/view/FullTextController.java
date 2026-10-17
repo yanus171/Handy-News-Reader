@@ -30,9 +30,19 @@ class FullTextController {
     private boolean mRetrieveFullText = false;
     private boolean mWasFullTextAutoReload = false;
     private int mRetrieveFullTextPos = -1;
+    private long mAutoReloadEntryId = -1;
 
     FullTextController(WebEntryView view) {
         mView = view;
+    }
+
+    /**
+     * Сброс флага автозагрузки полного текста. Вызывается при показе новой
+     * статьи, чтобы автозагрузка сработала для каждой открываемой записи
+     * (а не только для первой).
+     */
+    void resetAutoReload() {
+        mWasFullTextAutoReload = false;
     }
 
     /**
@@ -58,13 +68,19 @@ class FullTextController {
         Dog.v(String.format("generateArticleContent view.mScrollY  (entry %s) view.mScrollPartY = %f",
                 mView.mEntryId, mView.mScrollPartY));
         if ( !mWasFullTextAutoReload && !mView.mLoadTitleOnly && mRetrieveFullText && !mView.mIsFullTextShown
-             && mView.mEntryFragment.isCurrentPage( mView.mPosition )
-             && !FetcherService.hasMobilizationTask( mView.mEntryId ) ) {
+             && mView.mEntryFragment.isCurrentPage( mView.mPosition ) ) {
             mWasFullTextAutoReload = true;
+            mAutoReloadEntryId = mView.mEntryId;
+            mView.loadingDataFinished(); // перезапускает загрузчик и перерисовывает анонс сразу
             onClickFullText();
         }
     }
 
+    void onMobilizationFinished() {
+        if (mAutoReloadEntryId != mView.mEntryId || !mView.mIsFullTextShown)
+            return; // запись сменилась или страница закрыта до завершения загрузки — без автообновления
+        mView.mEntryFragment.restartCurrentEntryLoader();
+    }
     void onClickOriginalText() {
         mView.mEntryFragment.getActivity().runOnUiThread(() -> {
             mView.mIsFullTextShown = false;
@@ -101,6 +117,7 @@ class FullTextController {
                                                      true,
                                                      isForceReload,
                                                      withScripts);
+                        mView.onMobilizationFinished();
                         UiUtils.RunOnGuiThread(() -> mView.update( true ) );
                     });
                 }

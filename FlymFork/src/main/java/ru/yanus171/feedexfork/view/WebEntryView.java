@@ -301,6 +301,10 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
         mFullText.LoadFullText(mobilize, isForceReload, withScripts);
     }
 
+    void onMobilizationFinished() {
+        mFullText.onMobilizationFinished();
+    }
+
     @Override
     public void onReloadFullText() {
         mFullText.onReloadFullText();
@@ -399,6 +403,7 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
         else if ( mEntryFragment.mTapZones != null )
             DisableTapActionsIfVideo();
         mLoadTitleOnly = false;
+        mFullText.resetAutoReload();
     }
 
     @Override
