@@ -1345,7 +1345,7 @@ public class EntriesListFragment extends /*SwipeRefreshList*/Fragment implements
     public void PageUpDown(int downOrUp) {
         View statusView =  mActivity.findViewById(R.id.statusLayout);
         final int statusHeight = statusView.isShown() ? statusView.getHeight() : 0;
-        final float coeff = PrefUtils.getBoolean("page_up_down_90_pct", false) ? 0.9F : 0.98F;
+        final float coeff = PrefUtils.isPageScrollOneLineOverlap() ? 0.9F : 0.98F;
         mListView.smoothScrollBy((int) (downOrUp * ( mListView.getHeight() - mActivity.getAppBarHeight() - statusHeight) * coeff), PAGE_SCROLL_DURATION_MSEC * 2 );
         if ( downOrUp > 0 )
             ( (AppBarLayout)mActivity.findViewById(R.id.appbar) ).setExpanded( false );

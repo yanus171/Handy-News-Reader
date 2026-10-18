@@ -187,8 +187,8 @@ public class PrefUtils {
         return getBoolean( "show_unstarred_checkbox", true );
     }
 
-    public static boolean isPageUpDown90Pct() {
-        return getBoolean("page_up_down_90_pct", false);
+    public static boolean isPageScrollOneLineOverlap() {
+        return getBoolean("page_scroll_one_line_overlap", true);
     }
 
     public static boolean getBoolean(String key, boolean defValue) {

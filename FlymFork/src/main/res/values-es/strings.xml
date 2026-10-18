@@ -29,7 +29,7 @@
  THE SOFTWARE.
 -->
 <resources>
-    <string name="about_us_content" translatable="true"><![CDATA[    <h2>License and Information</h2>
+    <string name="about_us_content" translatable="true" formatted="false"><![CDATA[    <h2>License and Information</h2>
     <p>This program is Free/Libre Open-Source Software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See <a href="http://www.gnu.org/licenses">www.gnu.org/licenses</a></p>
     <p>This app is based on \'Flym RSS Reader\', copyright 2013–2016 Frédéric Julian. Among features added to this fork are:</p>
     
@@ -288,8 +288,8 @@
     <string name="settings_notifications_vibrate_description">Hará vibrar el terminal al recibir nuevos artículos</string>
     <string name="settings_notifications_light">Luminosa</string>
     <string name="settings_notifications_light_description">Activar luz de notificación en nuevos artículos</string>
-    <string name="page_up_down_90_pct">Desplazar la página 90%</string>
-    <string name="page_up_down_90_pct_descr">(Pulsando en el borde superior| inferior de pantalla) Preserva varias líneas de la página anterior - si no se marca, se desplazará toda la página</string>
+    <string name="page_scroll_one_line_overlap">Desplazar la página sin una línea</string>
+    <string name="page_scroll_one_line_overlap_descr">Al tocar para pasar la página, conservar una línea de la página anterior. De lo contrario, pasar toda la página</string>
     <string name="settings_remember_last_entry">Recordar último artículo</string>
     <string name="settings_remeber_last_entry_description">Abrir el último artículo visto al inicio, de lo contrario ver la lista de artículos no leídos</string>
     <string name="auto_unstart_at_bottom">Eliminar de favoritos tras lectura</string>
@@ -585,7 +585,7 @@
     <string name="menu_edit_feed">Editar fuente</string>
     <string name="addCustomFont">Añadir fuente personalizada…</string>
     <string name="fileCopied">Archivo %s copiado</string>
-    <string name="fileCopiedToDownloadsFolder">Archivo %s copiado en la subcarpeta %s de Downloads</string>
+    <string name="fileCopiedToDownloadsFolder">Archivo %1$s copiado en la subcarpeta %2$s de Downloads</string>
     <string name="unableToCopyFile">No se puede copiar el archivo %s</string>
     <string name="label_setup_by_tap_on_date">Configurar etiqueta tocando en fecha</string>
     <string name="label_setup_by_tap_on_date_descr">Autor y URL en la lista de artículos</string>

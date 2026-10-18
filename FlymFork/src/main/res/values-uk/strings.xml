@@ -29,7 +29,7 @@
  THE SOFTWARE.
 -->
 <resources>
-    <string name="about_us_content" translatable="true"><![CDATA[
+    <string name="about_us_content" translatable="true" formatted="false"><![CDATA[
  <b><big>Ліцензії та інформація</big></b> 
  <br/>
  Цей застосунок - вільне програмне забезпечення: Ви можете розповсюджувати та/або змінювати його на умовах Стандартної громадської ліцензії GNU, опублікованої Фондом вільного програмного забезпечення; або версії 3 цієї ліцензії, або (на Ваш вибір) любої більш пізньої версії. Докладно на http://www.gnu.org/licenses<br/>
@@ -295,8 +295,8 @@
     <string name="settings_notifications_vibrate_description">Увімкнути вібрацію при появі нових статей</string>
     <string name="settings_notifications_light">Світлодіод</string>
     <string name="settings_notifications_light_description">Мигання світлодіодом при появі нових статей</string>
-    <string name="page_up_down_90_pct">Прокрутка сторінки 90 %</string>
-    <string name="page_up_down_90_pct_descr">Щоб залишати кілька рядків з попередньої сторінки, якщо вимкнуто, то гортається ціла сторінка</string>
+    <string name="page_scroll_one_line_overlap">Гортати сторінку без одного рядка</string>
+    <string name="page_scroll_one_line_overlap_descr">Під час тапа для перегортання сторінки залишати один рядок з попередньої сторінки. Інакше гортати сторінку повністю</string>
     <string name="settings_remember_last_entry">Запам’ятовувати останню статтю</string>
     <string name="settings_remeber_last_entry_description">Відкривати останню статтю під час запуску, інакше список непрочитанних статей</string>
     <string name="auto_unstart_at_bottom">Забирати з обраних коли прочитано</string>
@@ -597,7 +597,7 @@
     <string name="menu_edit_feed">Редагувати стрічку</string>
     <string name="addCustomFont">Додати користувацький шрифт …</string>
     <string name="fileCopied">Файл %s скопійовано</string>
-    <string name="fileCopiedToDownloadsFolder">Файл %s скопійовано у %s теку в теці Завантаження</string>
+    <string name="fileCopiedToDownloadsFolder">Файл %1$s скопійовано у %2$s теку в теці Завантаження</string>
     <string name="unableToCopyFile">Неможливо скопіювати файл %s</string>
     <string name="label_setup_by_tap_on_date">Налаштування мітки дотиком до дати</string>
     <string name="label_setup_by_tap_on_date_descr">Автор і Url у списку статей</string>

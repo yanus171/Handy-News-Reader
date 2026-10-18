@@ -207,7 +207,12 @@ class PDFViewEntryView(fragment: EntryFragment, private val mContainer: ViewGrou
     }
     private fun getPageFloatSize() : Float {
         val pixDoc = mPDFView.getPageSize(mPDFView.pageCount - 1).height * mPDFView.zoom *  mPDFView.pageCount - getScreenHeight()
-        return (getScreenHeight() / pixDoc) * getPageChangeMultiplier()
+        val multiplier = if (PrefUtils.isPageScrollOneLineOverlap()) {
+            val linePx = getScreenHeight() / 40f
+            (getScreenHeight() - linePx) / getScreenHeight()
+        } else
+            1.0f
+        return (getScreenHeight() / pixDoc) * multiplier
     }
     override fun onResume() {
         super.onResume()

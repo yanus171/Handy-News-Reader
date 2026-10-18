@@ -29,7 +29,7 @@
  THE SOFTWARE.
 -->
 <resources>
-    <string name="about_us_content" translatable="true"><![CDATA[
+    <string name="about_us_content" translatable="true" formatted="false"><![CDATA[
     <h2>Licencja i informacje.</h2>
     <p>Niniejszy program jest Wolnym Oprogramowaniem: możesz go rozpowszechniać i/lub modyfikować zgodnie z warunkami Powszechnej Licencji Publicznej GNU opublikowanej przez Fundację Wolnego Oprogramowania, tak w wersji 3 lub jakiejkolwiek późniejszej do Twego wyboru. Patrz <a href="http://www.gnu.org.pl/index.html">www.gnu.org.pl/index.html</a></p>
     <p>Ten program jest bazowany na \'Flym RSS Reader\', copyright 2013–2016 Frédéric Julian. Pośród funkcji dodanych do tego forka znajdują się:</p>
@@ -283,8 +283,8 @@
     <string name="settings_notifications_vibrate_description">Wibruj powiadamiając o nowych artykułach</string>
     <string name="settings_notifications_light">Dioda</string>
     <string name="settings_notifications_light_description">Aktywuj diodę powiadamiającą o nowych artykułach</string>
-    <string name="page_up_down_90_pct">Przewijanie o 90% wysokości strony</string>
-    <string name="page_up_down_90_pct_descr">(Poprzez tapnięcie u góry|na dole ekranu) By zachować kilka linii poprzedniej strony - jeśli niezaznaczone, będzie przewijana cała strona</string>
+    <string name="page_scroll_one_line_overlap">Przewijaj stronę bez jednej linii</string>
+    <string name="page_scroll_one_line_overlap_descr">Stukając przy przewracaniu strony, zachowaj jedną linię poprzedniej strony. W przeciwnym razie przewróć całą stronę</string>
     <string name="settings_remember_last_entry">Pamiętaj ostatnio wyświetlany artykuł</string>
     <string name="settings_remeber_last_entry_description">Otwórz ostatnio wyświetlany artykuł po uruchomieniu - w przeciwnym razie pokaż listę nieprzeczytanych artykułów</string>
     <string name="auto_unstart_at_bottom">Usuń z Ulubionych po przeczytaniu</string>

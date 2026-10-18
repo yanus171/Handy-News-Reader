@@ -29,7 +29,7 @@
  THE SOFTWARE.
 -->
 <resources>
-    <string name="about_us_content" translatable="true"><![CDATA[
+    <string name="about_us_content" translatable="true" formatted="false"><![CDATA[
     <b><big>Licence et information</big></b><br/>
     Ce logiciel est libre : vous pouvez le redistribuer et/ou le modifier sous les termes de la Licence Publique Générale GNU publiée par la Free Software Foundation, soit la version 3 de cette licence, soit (à votre choix) l\'une des versions ultérieures. Voir http://www.gnu.org/licenses<br/>
     <br/>
@@ -294,8 +294,8 @@
     <string name="settings_notifications_vibrate_description">Active la vibration pour les nouveaux articles</string>
     <string name="settings_notifications_light">LED</string>
     <string name="settings_notifications_light_description">Active les notifications LED pour les nouveaux articles</string>
-    <string name="page_up_down_90_pct">Défilement de page 90%</string>
-    <string name="page_up_down_90_pct_descr">Pour préserver plusieurs lignes de la page précédente - si non cochée, la page entière défilera</string>
+    <string name="page_scroll_one_line_overlap">Faire défiler la page sans une ligne</string>
+    <string name="page_scroll_one_line_overlap_descr">En tapant pour tourner la page, conserver une ligne de la page précédente. Sinon, tourner toute la page</string>
     <string name="settings_remember_last_entry">Se souvenir du dernier article</string>
     <string name="settings_remeber_last_entry_description">Ouvrir le dernier article consulté au démarrage, sinon la liste des entrées non lues</string>
     <string name="auto_unstart_at_bottom">Retirer automatiquement des favoris à la fin de la lecture</string>
@@ -593,7 +593,7 @@
     <string name="menu_edit_feed">Modifier le flux</string>
     <string name="addCustomFont">Ajouter une police personnalisée …</string>
     <string name="fileCopied">Fichier %s copié</string>
-    <string name="fileCopiedToDownloadsFolder">Le fichier %s a été copié dans le sous-dossier %s des téléchargements</string>
+    <string name="fileCopiedToDownloadsFolder">Le fichier %1$s a été copié dans le sous-dossier %2$s des téléchargements</string>
     <string name="unableToCopyFile">Impossible de copier le fichier %s</string>
     <string name="label_setup_by_tap_on_date">Configuration du libellé en appuyant sur la date</string>
     <string name="label_setup_by_tap_on_date_descr">Auteur et URL dans la liste des articles</string>

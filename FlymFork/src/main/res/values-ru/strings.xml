@@ -29,7 +29,7 @@
  THE SOFTWARE.
 -->
 <resources>
-    <string name="about_us_content" translatable="true"><![CDATA[<b><big>Лицензия</big></b><br/>
+    <string name="about_us_content" translatable="true" formatted="false"><![CDATA[<b><big>Лицензия</big></b><br/>
 Эта программа является свободным программным обеспечением: вы можете распространять ее и / или изменять в соответствии с условиями Универсальной общественной лицензии GNU, опубликованной Фондом свободного программного обеспечения, либо версии 3 Лицензии, либо (по вашему выбору) любой более поздней версии <a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">(полный текст)</a>.<br/>
 Это приложение разработано на основе исходных текстов \'Flym RSS Reader\', copyright 2013–2016 Frédéric Julian.
 <h2>Среди добавленных возможностей:</h2>
@@ -300,8 +300,8 @@
     <string name="settings_notifications_vibrate_description">Включить вибрацию при новых записях</string>
     <string name="settings_notifications_light">Светодиод</string>
     <string name="settings_notifications_light_description">Мигание светодиода при появлении новых статей</string>
-    <string name="page_up_down_90_pct">Прокрутка страницы 90 %</string>
-    <string name="page_up_down_90_pct_descr">(по тапу на верх или низ экрана) Чтобы оставлять несколько строк с предыдущей страницы. Если отключено, то листается страница целиком</string>
+    <string name="page_scroll_one_line_overlap">Листать страницу без одной строки</string>
+    <string name="page_scroll_one_line_overlap_descr">При тапе постраничного листания оставлять строку с предыдущей страницы. Иначе листать страницу целиком.</string>
     <string name="settings_remember_last_entry">Запоминать статью</string>
     <string name="settings_remeber_last_entry_description">Открывать последнюю просмотренную статью при запуске, иначе октывать список непрочитанных статей</string>
     <string name="auto_unstart_at_bottom">Убирать звезду по прочтении</string>
@@ -604,7 +604,7 @@ https://developer.android.com/reference/java/text/SimpleDateFormat </string>
     <string name="menu_edit_feed">Редактировать ленту</string>
     <string name="addCustomFont">Добавить свой шрифт …</string>
     <string name="fileCopied">Файл %s скопирован</string>
-    <string name="fileCopiedToDownloadsFolder">Файл %s скопирован в подпапку %s папки Загрузки</string>
+    <string name="fileCopiedToDownloadsFolder">Файл %1$s скопирован в подпапку %2$s папки Загрузки</string>
     <string name="unableToCopyFile">Невозможно скопировать файл %s</string>
     <string name="label_setup_by_tap_on_date">Настройка ярлыков нажатием</string>
     <string name="label_setup_by_tap_on_date_descr">На дату, автора и адреса в списке статей</string>

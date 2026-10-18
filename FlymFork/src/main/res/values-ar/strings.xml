@@ -29,7 +29,7 @@
  THE SOFTWARE.
 -->
 <resources>
-    <string name="about_us_content" translatable="true"><![CDATA[
+    <string name="about_us_content" translatable="true" formatted="false"><![CDATA[
     <h2>التَّرْخيصُ وَالمَعْلومَاتِ</h2>
     <p>هٰذَا التَّطْبيقُ مَجّانيٌّ وَمَفْتوحُ المَصْدَرِ، بِإِمْكانِكَ إِعادَةُ تَوْزيعِهِ وَ/أَوْ تَعْديلِهِ، وَفْقًا لِشُروطِ رُخْصَةِ جِنُو العُموميَّةِ، عَلَى النَّحْوِ المَنْشورِ مِنْ قِبَلِ مُؤَسَّسَةِ البَرْمَجِيَّاتِ الحُرَّةِ، بِدْءًا مِنْ الإِصْدارِ الثّالِثِ مِنْ التَّرْخيصِ أَوْ الإِصْدَارَاتِ اللّاحِقَةِ (حَسَبَ اخْتيارِكَ). إِطَّلِعْ عَلَى <a href="http://www.gnu.org/licenses">www.gnu.org/licenses</a></p>
     <p>يَسْتَنِدُ هٰذَا التَّطْبيقُ عَلى Flym RSS Reader، حُقوقُ النَّشْرِ 2013–2016 Frédéric Julian. مِن بَيْنِ الْمِيزَاتِ المُضافَةِ لِهٰذَا اَلْتَفَرَّعِ:</p>
@@ -290,8 +290,8 @@
     <string name="settings_notifications_vibrate_description">تمكين الإهتزاز للمقالات الجديدة</string>
     <string name="settings_notifications_light">الوميض</string>
     <string name="settings_notifications_light_description">تمكين ضوء الإشعارات للمقالات الجديدة</string>
-    <string name="page_up_down_90_pct">تمرير الصفحة بنسبة 90٪</string>
-    <string name="page_up_down_90_pct_descr">(بالنقر أعلى/أسفل الشاشة) للإحتفاظ بعدة أسطر من الجزء السابق - وإن لم يتم التحديد فسيتم تمرير الجزء المرئي بأكمله</string>
+    <string name="page_scroll_one_line_overlap">تمرير الصفحة بدون سطر واحد</string>
+    <string name="page_scroll_one_line_overlap_descr">عند النقر للتنقل بين الصفحات، احتفظ بسطر واحد من الصفحة السابقة. وإلا انقل الصفحة كاملة</string>
     <string name="settings_remember_last_entry">تذَكُر المقال الأخير</string>
     <string name="settings_remeber_last_entry_description">فَتْحُ آخَرُ مَقالٍ تَمَّ عَرْضُهُ فِي الجَلْسَةِ السّابِقَةِ، وَبِخِلَافِ ذَلِكَ سَيَتِمُّ إِظْهارُ قائِمَةِ \"غَيْرُ مَقْرُوءَة\"</string>
     <string name="auto_unstart_at_bottom">إلغاء علامة النجمة تلقائياً</string>
@@ -590,7 +590,7 @@
     <string name="menu_edit_feed">تحرير التغذية</string>
     <string name="addCustomFont">إضافة خط مخصص …</string>
     <string name="fileCopied">تم نسخ الملف %s</string>
-    <string name="fileCopiedToDownloadsFolder">تم نسخ الملف %s الى المجلد الفرعي %s في مجلد التنزيلات</string>
+    <string name="fileCopiedToDownloadsFolder">تم نسخ الملف %1$s الى المجلد الفرعي %2$s في مجلد التنزيلات</string>
     <string name="unableToCopyFile">غير قادر على نسخ الملف %s</string>
     <string name="label_setup_by_tap_on_date">تعيين الوسم بالنقر على التاريخ</string>
     <string name="label_setup_by_tap_on_date_descr">أو على اسم التغذية أو الرابط في قائمة المقالات</string>

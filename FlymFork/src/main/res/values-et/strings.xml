@@ -29,7 +29,7 @@
  THE SOFTWARE.
 -->
 <resources>
-    <string name="about_us_content" translatable="true"><![CDATA[
+    <string name="about_us_content" translatable="true" formatted="false"><![CDATA[
 <h2>Litsents ja teave</h2> 
 <p>See programm on vaba/avatud lähtekoodiga tarkvara: sa võid seda levitada ja/või muuta GNU Üldise Avaliku Litsentsi tingimustel, mille on avaldanud Vaba Tarkvara Fond, kas litsentsi versioon 3 või (sinu valikul) mis tahes hilisem versioon. Vaata <a href="http://www.gnu.org/licenses">www.gnu.org/licenses</a></p> 
 <p>See rakendus põhineb \'Flym RSS Reader\'il, autoriõigus 2013–2016 Frédéric Julian. Sellele harule lisatud funktsioonide hulgas on:</p>
@@ -289,8 +289,8 @@ Sa võid ka <a href=\"https://github.com/yanus171/Handy-News-Reader\">annetuse t
     <string name="settings_notifications_vibrate_description">Lülita uute artiklite vibro sisse</string>
     <string name="settings_notifications_light">Valgus</string>
     <string name="settings_notifications_light_description">Luba märguandetuli uute artiklite puhul</string>
-    <string name="page_up_down_90_pct">Lehe kerimine 90%</string>
-    <string name="page_up_down_90_pct_descr">(puudutades ekraani üla- või alaosa), et näha eelmisest lehelt mitu rida. Kui linnuke puudub, siis kogu leht libistatakse läbi</string>
+    <string name="page_scroll_one_line_overlap">Keri lehte ilma ühe reata</string>
+    <string name="page_scroll_one_line_overlap_descr">Lehte keerates jäta eelmiselt lehelt üks rida. Vastasel juhul keri tervet lehte</string>
     <string name="settings_remember_last_entry">Pida meeles artiklit</string>
     <string name="settings_remeber_last_entry_description">Alustades avatakse viimane vaadatud artikkel, muidu lugemata artiklite loend</string>
     <string name="auto_unstart_at_bottom">Kui lugemine on lõpuni viidud, siis täht eemaldatakse</string>
@@ -589,7 +589,7 @@ Sa võid ka <a href=\"https://github.com/yanus171/Handy-News-Reader\">annetuse t
     <string name="menu_edit_feed">Muuda kanalit</string>
     <string name="addCustomFont">Lisa kohandatud font …</string>
     <string name="fileCopied">Fail %s kopeeritud</string>
-    <string name="fileCopiedToDownloadsFolder">Fail %s kopeeritud allkausta %s Allalaadimised</string>
+    <string name="fileCopiedToDownloadsFolder">Fail %1$s kopeeritud allkausta %2$s Allalaadimised</string>
     <string name="unableToCopyFile">Faili %s ei saa kopeerida</string>
     <string name="label_setup_by_tap_on_date">Siltide seadistamine kuupäeval klõpsamisel</string>
     <string name="label_setup_by_tap_on_date_descr">Autor ja URL artiklite loendis</string>

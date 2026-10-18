@@ -193,7 +193,7 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
 
     @Override
     public void scrollOneScreen(int direction) {
-        ScrollTo((int) (mWebView.getScrollY() + direction * mWebView.getPageHeight() * getPageChangeMultiplier()), true);
+        mWebView.ScrollOneScreen(direction);
     }
 
     @Override

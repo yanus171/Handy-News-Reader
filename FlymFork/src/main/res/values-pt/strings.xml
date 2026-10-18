@@ -29,7 +29,7 @@
  THE SOFTWARE.
 -->
 <resources>
-    <string name="about_us_content" translatable="true"><![CDATA[
+    <string name="about_us_content" translatable="true" formatted="false"><![CDATA[
     <b><big>Licença e informações</big></b><br/>
     Este programa é um software livre: você pode redistribui-lo e/ou modificá-lo sob os termos da Licença GNU General Public como publicado pela Free Software Foundation, versão 3 desta Licença, ou (de acordo com sua escolha) por uma versão de licença posterior. Veja em http://www.gnu.org/licenses<br/>
     <br/>
@@ -284,8 +284,8 @@
     <string name="settings_notifications_vibrate_description">Habilitar vibração em novas entradas</string>
     <string name="settings_notifications_light">Luz</string>
     <string name="settings_notifications_light_description">Habilitar luz de notificação para novas postagens</string>
-    <string name="page_up_down_90_pct">Rolagem de página 90%</string>
-    <string name="page_up_down_90_pct_descr">Para preservar várias linhas da página anterior - se desmarcado, toda a página será rolada</string>
+    <string name="page_scroll_one_line_overlap">Rolar a página sem uma linha</string>
+    <string name="page_scroll_one_line_overlap_descr">Ao tocar para virar a página, manter uma linha da página anterior. Caso contrário, virar a página inteira</string>
     <string name="settings_remember_last_entry">Lembrar último artigo</string>
     <string name="settings_remeber_last_entry_description">Abrir último artigo visualizado na inicialização, caso contrário lista de entradas não lidas</string>
     <string name="auto_unstart_at_bottom">Desmarcar favorito automaticamente quando terminar a leitura</string>

@@ -29,7 +29,7 @@
  THE SOFTWARE.
 -->
 <resources>
-    <string name="about_us_content" translatable="true"><![CDATA[    <b><big>许可证和信息</big></b><br/>
+    <string name="about_us_content" translatable="true" formatted="false"><![CDATA[    <b><big>许可证和信息</big></b><br/>
     该程序是免费软件：您可以根据自由软件基金会发布的GNU通用公共许可证的条款（许可证的版本3）或（根据您的选择）任何更高版本来重新分发和/或修改它。见http://www.gnu.org/licenses<br/>
     <br/>
     这个程序是基于 \'Flym RSS Reader\', copyright 2013–2016 Frédéric Julian.在此fork中添加的功能包括:<br/>
@@ -295,8 +295,8 @@
     <string name="settings_notifications_vibrate_description">对新条目响铃</string>
     <string name="settings_notifications_light">亮</string>
     <string name="settings_notifications_light_description">对新条目启用通知灯</string>
-    <string name="page_up_down_90_pct">页面滚动90%</string>
-    <string name="page_up_down_90_pct_descr">(轻按屏幕顶部/底部) 保留上一页的几行 - 如果不选中，整个页面将会滚动</string>
+    <string name="page_scroll_one_line_overlap">滚动页面少一行</string>
+    <string name="page_scroll_one_line_overlap_descr">点击翻页时，保留上一页的一行。否则翻整页</string>
     <string name="settings_remember_last_entry">记忆最近文章</string>
     <string name="settings_remeber_last_entry_description">启动时打开上次查看的文章，否则打开未读条目列表</string>
     <string name="auto_unstart_at_bottom">完成阅读后自动取消文章加星</string>
@@ -597,7 +597,7 @@
     <string name="menu_edit_feed">编辑订阅源</string>
     <string name="addCustomFont">添加自定义字体 …</string>
     <string name="fileCopied">文件 %s 已复制</string>
-    <string name="fileCopiedToDownloadsFolder">文件 %s 已复制到下载文件夹的 %s 子文件夹</string>
+    <string name="fileCopiedToDownloadsFolder">文件 %1$s 已复制到下载文件夹的 %2$s 子文件夹</string>
     <string name="unableToCopyFile">无法复制文件 %s</string>
     <string name="label_setup_by_tap_on_date">轻按日期设置标签</string>
     <string name="label_setup_by_tap_on_date_descr">文章列表中的作者和 url</string>

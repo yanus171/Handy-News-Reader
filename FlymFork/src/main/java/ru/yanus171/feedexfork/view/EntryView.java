@@ -493,9 +493,7 @@ public abstract class EntryView {
                 setItemVisible(menu, menu.getItem(i).getItemId(), false );
     }
 
-    protected static float getPageChangeMultiplier() {
-        return PrefUtils.isPageUpDown90Pct() ? 0.9F : 0.98F;
-    }
+
 
 
     public void setupControlPanelButtonActions() {

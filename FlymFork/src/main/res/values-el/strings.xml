@@ -29,7 +29,7 @@
  THE SOFTWARE.
 -->
 <resources>
-    <string name="about_us_content" translatable="true"><![CDATA[
+    <string name="about_us_content" translatable="true" formatted="false"><![CDATA[
     <h2>Άδεια και πληροφορίες</h2>
     <p>Αυτό το πρόγραμμα είναι έργο ελεύθερου λογισμικού: μπορεί να διανεμηθεί ή/και να τροποποιηθεί με τους όρους της  GNU General Public License όπως δημοσιοποιήθηκαν από το Free Software Foundation, στην τρίτη ή νεότερη έκδοσή της. Δείτε http://www.gnu.org/licenses<br/>
     <br/>
@@ -281,8 +281,8 @@
     <string name="settings_notifications_vibrate_description">Δόνηση στα νέα άρθρα</string>
     <string name="settings_notifications_light">LED ειδοποιήσεων</string>
     <string name="settings_notifications_light_description">Ανάβει το LED ειδοποιήσεων στα νέα άρθρα</string>
-    <string name="page_up_down_90_pct">Κατέβασμα σελίδας 90%</string>
-    <string name="page_up_down_90_pct_descr">Για να κρατιούνται κάποιες γραμμές από τη προηγούμενη σελίδα - αν δεν είναι επιλεγμένο, θα αλλάζει ολόκληρη η σελίδα</string>
+    <string name="page_scroll_one_line_overlap">Κύλιση σελίδας χωρίς μία γραμμή</string>
+    <string name="page_scroll_one_line_overlap_descr">Με το πάτημα για αλλαγή σελίδας, κρατήστε μία γραμμή από την προηγούμενη σελίδα. Διαφορετικά, αλλάξτε ολόκληρη τη σελίδα</string>
     <string name="settings_remember_last_entry">Χρήση τελευταίου άρθρου</string>
     <string name="settings_remeber_last_entry_description">Άνοιγμα στην έναρξη της εφαρμογής του τελευταίου άρθρου που διαβάστηκε αλλιώς εμφάνιση λίστας μη αναγνωσμένων</string>
     <string name="auto_unstart_at_bottom">Αφαίρεση του αστεριού με το διάβασμα του άρθρου</string>

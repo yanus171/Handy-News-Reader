@@ -310,8 +310,8 @@
     <string name="settings_notifications_vibrate_description">Enable the vibration on new articles</string>
     <string name="settings_notifications_light">Light</string>
     <string name="settings_notifications_light_description">Enable notification light on new articles</string>
-    <string name="page_up_down_90_pct">Page scroll 90%</string>
-    <string name="page_up_down_90_pct_descr">(By tap on the top|bottom of the screen) To preserve several lines from the previous page - if unchecked, the whole page will be scrolled</string>
+    <string name="page_scroll_one_line_overlap">Scroll page without one line</string>
+    <string name="page_scroll_one_line_overlap_descr">Scroll page by tap preserving one line of previous page. Otherwise scroll full page</string>
     <string name="settings_remember_last_entry">Remember the last article</string>
     <string name="settings_remeber_last_entry_description">Open the last viewed article on startup, otherwise unread articles list</string>
     <string name="auto_unstart_at_bottom">Auto unstar when finish reading</string>

@@ -73,3 +73,4 @@ ADB=/data/data/com.termux/files/usr/bin/adb
 $ADB -s emulator-5554 install -r app/build/outputs/apk/fpda/qa/*_fpdaQa_*.apk
 $ADB -s emulator-5554 shell pm list packages | grep feedfork   # проверка установки
 $ADB -s emulator-5554 shell am start -n ru.yanus171.feedexfork/ru.yanus171.feedexfork.MainActivity
+

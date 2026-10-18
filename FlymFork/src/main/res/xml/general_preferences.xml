@@ -486,10 +486,10 @@
             android:title="@string/settings_volume_buttons_action"
             android:summary="@string/settings_volume_buttons_action_descr"/>
         <CheckBoxPreference
-            android:defaultValue="false"
-            android:key="page_up_down_90_pct"
-            android:summary="@string/page_up_down_90_pct_descr"
-            android:title="@string/page_up_down_90_pct"/>
+            android:key="page_scroll_one_line_overlap"
+            android:defaultValue="true"
+            android:summary="@string/page_scroll_one_line_overlap_descr"
+            android:title="@string/page_scroll_one_line_overlap"/>
         <CheckBoxPreference
             android:defaultValue="true"
             android:key="disable_tap_actions_when_video"

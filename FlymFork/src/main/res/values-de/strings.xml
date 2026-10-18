@@ -29,7 +29,7 @@
  THE SOFTWARE.
 -->
 <resources>
-    <string name="about_us_content" translatable="true"><![CDATA[
+    <string name="about_us_content" translatable="true" formatted="false"><![CDATA[
     <h2>Lizenz und Informationen</h2>
     <p>Dieses Programm ist Free/Libre Open-Source Software: Sie können sie nach den, von der Free Software Foundation veröffentlichten Bedingungen der GNU General Public License in der Version 3 oder (auf Wunsch) jeder späteren Version dieser Lizenz weiterverbreiten oder verändern. Siehe <a href="http://www.gnu.org/licenses">www.gnu.org/licenses</a></p>
     <p>Diese App basiert auf \'Flym RSS Reader\', Copyright 2013–2016 Frédéric Julian. In diesem Fork wurden folgende Funktionen ergänzt:</p>
@@ -294,8 +294,8 @@
     <string name="settings_notifications_vibrate_description">Aktiviert das Vibrieren bei neuen Artikeln</string>
     <string name="settings_notifications_light">Benachrichtungslicht</string>
     <string name="settings_notifications_light_description">Aktiviert das Benachrichtungslicht bei neuen Artikeln</string>
-    <string name="page_up_down_90_pct">Nur 90% weiterblättern</string>
-    <string name="page_up_down_90_pct_descr">Wenn aktiviert, werden die letzten Zeilen der vorherigen Seite zu Beginn der neuen Seite angezeigt</string>
+    <string name="page_scroll_one_line_overlap">Ohne eine Zeile weiterblättern</string>
+    <string name="page_scroll_one_line_overlap_descr">Beim Tippen zum Blättern eine Zeile der vorherigen Seite behalten. Andernfalls ganze Seite blättern</string>
     <string name="settings_remember_last_entry">Letzten Artikel merken</string>
     <string name="settings_remeber_last_entry_description">Beim Start den zuletzt gelesenen Artikel öffnen, ansonsten die Liste ungelesener Artikel</string>
     <string name="auto_unstart_at_bottom">Automatisch aus den Favoriten entfernen, wenn gelesen</string>
@@ -596,7 +596,7 @@
     <string name="menu_edit_feed">Feed bearbeiten</string>
     <string name="addCustomFont">Benutzerdefinierte Schriftart hinzufügen …</string>
     <string name="fileCopied">Datei „%s” kopiert</string>
-    <string name="fileCopiedToDownloadsFolder">Datei „%s” in den Unterordner „%s” von Downloads kopiert</string>
+    <string name="fileCopiedToDownloadsFolder">Datei „%1$s” in den Unterordner „%2$s” von Downloads kopiert</string>
     <string name="unableToCopyFile">Kopieren der Datei „%s” fehlgeschlagen</string>
     <string name="label_setup_by_tap_on_date">Einrichtung der Kategorien durch Tippen auf das Datum</string>
     <string name="label_setup_by_tap_on_date_descr">Autor und URL in der Artikelliste</string>

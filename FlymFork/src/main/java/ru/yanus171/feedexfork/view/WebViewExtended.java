@@ -305,6 +305,10 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
         mScrollController.ScrollSmoothTo(y);
     }
 
+    void ScrollOneScreen(int direction) {
+        mScrollController.ScrollOneScreen(direction);
+    }
+
     @Override
     public void onPause() {
         Dog.d( "WebView.onPause " + mEntryView.mEntryId );

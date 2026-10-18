@@ -29,7 +29,7 @@
  THE SOFTWARE.
 -->
 <resources>
-    <string name="about_us_content" translatable="true"><![CDATA[
+    <string name="about_us_content" translatable="true" formatted="false"><![CDATA[
     <b><big>Lisensi dan informasi</big></b><br/>
     Program ini adalah perangkat lunak bebas: Anda dapat mendistribusikannya kembali dan/atau memodifikasinya di bawah ketentuan
 Lisensi Publik Umum GNU yang diterbitkan oleh
@@ -295,8 +295,8 @@ maksimum per umpan<br/>
     <string name="settings_notifications_vibrate_description">Aktifkan getar saat ada entri baru</string>
     <string name="settings_notifications_light">Terang</string>
     <string name="settings_notifications_light_description">Aktifkan lampu notifikasi saat ada entri baru</string>
-    <string name="page_up_down_90_pct">Gulir halaman 90%</string>
-    <string name="page_up_down_90_pct_descr">(Dengan menyentuh layar atas|bawah) Ini mempertahankan beberapa baris halaman sebelumnya - jika tidak dicentang, seluruh halaman akan bergulir</string>
+    <string name="page_scroll_one_line_overlap">Gulir halaman tanpa satu baris</string>
+    <string name="page_scroll_one_line_overlap_descr">Saat mengetuk untuk membalik halaman, pertahankan satu baris dari halaman sebelumnya. Jika tidak, balik seluruh halaman</string>
     <string name="settings_remember_last_entry">Ingat artikel terakhir</string>
     <string name="settings_remeber_last_entry_description">Buka artikel terakhir dilihat saat mulai, atau buka daftar artikel belum dibaca</string>
     <string name="auto_unstart_at_bottom">Otomatis buang tanda favorit setelah selesai membaca</string>
