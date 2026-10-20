@@ -130,6 +130,10 @@ NEXT_PAGE_MAX_COUNT, MILLS_IN_DAY, FEED_LINK_PATTERN.
 - UiUtils.RunOnGuiThread для UI
 - PrefUtils.getBoolean / putStringCommit для настроек
 - Dog.v / Dog.d для логов
+- Комментарии в коде — на английском. Javadoc, `//`, `/* */` — всё
+  на английском, даже если обсуждение идёт на русском. Исключение —
+  комментарий-цитата из внешнего источника на русском, но и его лучше
+  переводить. Русский — только в диалоге и в документации `skills/`.
 
 ## Запрещено
 - Никогда git add -A. Только точечные пути.
@@ -160,6 +164,11 @@ NEXT_PAGE_MAX_COUNT, MILLS_IN_DAY, FEED_LINK_PATTERN.
 - Для heredoc: `cd ... && ( python3 - <<'PY' ... PY ) 2>&1 | termux-clipboard-set`.
 - Если команда может зависнуть (adb без устройства) — `timeout 5 adb devices`.
 - Пользователь присылает содержимое буфера; ассистент буфер не видит.
+- Патч и сборку можно совмещать в одном блоке:
+  `python3 ...` → `echo '=== build ==='` → `bash -ic 'i' 2>&1`.
+  Если патч упал (`NOT FOUND ...`), сборка идёт на старом коде —
+  ориентироваться по наличию `patched ...` в буфере, а не по
+  `BUILD SUCCESSFUL`.
 
 ### Правка файлов: якоря и отступы
 - Якорь в `src.replace` должен совпадать **побайтово**, включая табуляцию.
@@ -206,61 +215,6 @@ NEXT_PAGE_MAX_COUNT, MILLS_IN_DAY, FEED_LINK_PATTERN.
 - `Dog` (`ru.yanus171.feedexfork.utils.Dog`) пишет в `android.util.Log`
   только при `BuildConfig.DEBUG`. В отчёт и «Show log» не попадает.
   Для диагностики в отчёте использовать `EntryView.Log` / `Log.Add`.
-
-### Позиция чтения: доля и якорь
-- Доля `mScrollPartY` (0..1) в БД, ключ `SCROLL_POS`. Доля **не переносится**
-  между ориентациями: высота контента разная (`contentHeight` 1285138 в
-  портрете, 774996 в ландшафте), доля от старой высоты даёт другое место.
-- Решение: якорь по тексту. В HTML при генерации (`WebEntryContentLoader.LoadData`)
-  проставляется `data-idx="N"` каждому блоку (`<p>`, `<div>`, `<h1..6>`,
-  `<li>`, `<blockquote>`, `<pre>`), через `injectBlockIndexes(data)`
-  перед `injectAnchorClickCallback(data)`.
-- `SaveScrollPos` (`WebEntryView`, override) через `evaluateJavascript`
-  находит ближайший к `scrollY` блок `[data-idx]`, сохраняет
-  `SCROLL_ANCHOR_IDX` (int) и `SCROLL_ANCHOR_OFFSET` (int, смещение внутри
-  блока) вместе с `SCROLL_POS` и `IS_LANDSCAPE`.
-- `readDataFromDB` (`EntryView`) читает `mScrollAnchorIdx` / `mScrollAnchorOffset`
-  (по `getColumnIndex`, `-1` если колонки нет).
-- `ScheduleScrollTo` (`WebViewClientController`): если `mScrollAnchorIdx >= 0`
-  → `RestoreScrollAnchor(idx, offset)`, иначе `ScrollToY()` (fallback на долю).
-- `RestoreScrollAnchor(idx, offset)` (`WebEntryView`): `evaluateJavascript`
-  находит `[data-idx="idx"]`, `window.scrollTo(0, top + offset)`.
-- Проверка `IS_LANDSCAPE` при восстановлении **не нужна**: якорь переносим
-  между ориентациями. `IS_LANDSCAPE` пишется в БД для OPML-совместимости.
-- `mSavedIsLandscape` — мёртвое поле, удалено.
-
-### Миграция БД и OPML
-- `DatabaseHelper.DATABASE_VERSION` = 46; `if (oldVersion < 46)` добавляет
-  `SCROLL_ANCHOR_IDX` и `SCROLL_ANCHOR_OFFSET` в `entries` (`FeedData.TYPE_INT`).
-- `FeedData.EntryColumns`: `SCROLL_ANCHOR_IDX = "scroll_anchor_idx"`,
-  `SCROLL_ANCHOR_OFFSET = "scroll_anchor_offset"`.
-- `OPML.java`: `ENTRIES_PROJECTION` + два поля в конец (индексы 22, 23);
-  `ExportEntries` — `WriteText(..., SCROLL_ANCHOR_IDX, 22)` и `...OFFSET, 23)`;
-  `ImportEntries` — `putString(values, SCROLL_ANCHOR_IDX, attributes, ...)`.
-- В `OPML.java` нужны статические импорты
-  `import static ...EntryColumns.SCROLL_ANCHOR_IDX;` (и `_OFFSET`), иначе
-  `cannot find symbol`.
-- `EntryView` тоже требует статических импортов `SCROLL_ANCHOR_IDX`,
-  `SCROLL_ANCHOR_OFFSET`, `IS_LANDSCAPE` (там был только `SCROLL_POS`).
-
-### Диагностика восстановления (лог)
-- `GetScrollY mScrollPartY=... contentHeight=... scale=... rawContentHeight=...`
-- `ScrollToY targetY=... currentY=... contentHeight=... scale=... webViewHeight=...`
-- `ScrollToY post actualY=... mScrollPartY=...` — после `scrollTo`, для сверки
-- `SaveScrollPos mScrollPartY=...`
-- `readDataFromDB mScrollPartY=... anchorIdx=... anchorOffset=...`
-- `RestoreScrollAnchor idx=... offset=...`
-- `ScheduleScrollTo newContentHeight=... mLastContentHeight=... mIsPageFinished=... mIsScrollScheduled=... mScrollPartY=... elapsed=...`
-- `ScheduleScrollTo updated mLastContentHeight=...`
-- `GetContentHeight()` **учитывает** масштаб: `rawContentHeight * scale == contentHeight`
-  (по логу: 467323 × 2.75 = 1285138.25). Умножать на `getScale()` не нужно.
-
-### Краш, не связанный с позицией
-- `CursorIndexOutOfBoundsException` в `WebEntryContent.<init>`
-  (`WebEntryContent.java:92`): `cursor.getString(...)` без
-  `moveToFirst()`/`getCount()`. Курсор пуст — статья удалена между
-  постановкой загрузки и завершением (например, чистка `delete_old_interval`).
-- Чинить отдельным шагом, с grep по потребителям `WebEntryContent`.
 
 ### Git
 - `git add -A` запрещён. Только точечные пути (список файлов).
