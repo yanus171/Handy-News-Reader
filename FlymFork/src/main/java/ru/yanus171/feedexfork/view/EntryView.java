@@ -7,6 +7,8 @@ import static ru.yanus171.feedexfork.fragment.EntryMenu.setItemVisible;
 import static ru.yanus171.feedexfork.fragment.EntryMenu.setVisible;
 import static ru.yanus171.feedexfork.fragment.EntryMenu.updateMenuWithIcon;
 import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.SCROLL_POS;
+import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.SCROLL_ANCHOR_IDX;
+import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.SCROLL_ANCHOR_OFFSET;
 import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.TITLE;
 import static ru.yanus171.feedexfork.provider.FeedData.PutFavorite;
 import static ru.yanus171.feedexfork.provider.FeedDataContentProvider.SetNotifyEnabled;
@@ -64,6 +66,8 @@ import ru.yanus171.feedexfork.utils.UiUtils;
 
 public abstract class EntryView {
     public double mScrollPartY = -1;
+    public int mScrollAnchorIdx = -1;
+    public int mScrollAnchorOffset = 0;
     public Cursor mCursor = null;
     public String mTitle = "";
     public static final String TAG = "EntryView";
@@ -256,7 +260,13 @@ public abstract class EntryView {
             mFeedIDPos = mCursor.getColumnIndex(FeedData.EntryColumns.FEED_ID);
 
             mScrollPartY = readDouble( SCROLL_POS, 0);
-            Log( "readDataFromDB mScrollPartY = " + mScrollPartY );
+            int anchorIdxCol = mCursor.getColumnIndex(SCROLL_ANCHOR_IDX);
+            mScrollAnchorIdx = anchorIdxCol >= 0 && !mCursor.isNull(anchorIdxCol) ? mCursor.getInt(anchorIdxCol) : -1;
+            int anchorOffCol = mCursor.getColumnIndex(SCROLL_ANCHOR_OFFSET);
+            mScrollAnchorOffset = anchorOffCol >= 0 && !mCursor.isNull(anchorOffCol) ? mCursor.getInt(anchorOffCol) : 0;
+            Log( "readDataFromDB mScrollPartY = " + mScrollPartY
+                + " anchorIdx = " + mScrollAnchorIdx
+                + " anchorOffset = " + mScrollAnchorOffset );
         }
         mEntryLink = mCursor.getString(mLinkPos);
         mFavorite = mCursor.getInt(mIsFavoritePos) == 1;

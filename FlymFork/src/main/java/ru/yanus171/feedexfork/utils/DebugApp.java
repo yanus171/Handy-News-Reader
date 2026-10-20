@@ -469,6 +469,7 @@ public class DebugApp {
 		st.append("----------------------\n");
 		st.append("APP LOG\n");
 		st.append("----------------------\n");
+		st.append(ru.yanus171.feedexfork.utils.Log.GetText());
 		st.append(GetErrorLog());
 		st.append("\n");
 		st.append(GetPreferences());

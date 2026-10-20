@@ -28,6 +28,14 @@ public class Log {
             mList.poll();
     }
     // --------------------------------------------------------------------------
+    public static String GetText() {
+        StringBuilder sb = new StringBuilder();
+        for (String line : mList)
+            sb.append(line);
+        return sb.toString();
+    }
+
+    // --------------------------------------------------------------------------
     public static void Show( Context context ) {
         Uri fileUri = DebugApp.CreateFileUri(context.getCacheDir().getAbsolutePath(), getFileName(), mList.toString());
         final Intent intent = new Intent(Intent.ACTION_VIEW);

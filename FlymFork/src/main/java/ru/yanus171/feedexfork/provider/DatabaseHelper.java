@@ -62,7 +62,7 @@ import ru.yanus171.feedexfork.provider.FeedData.EntryLabelColumns;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "FeedEx.db";
-    private static final int DATABASE_VERSION = 45;
+    private static final int DATABASE_VERSION = 46;
 
     private static final String ALTER_TABLE = "ALTER TABLE ";
     private static final String ADD = " ADD ";
@@ -219,6 +219,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         if (oldVersion < 45)
             executeCatchedSQL(database, ALTER_TABLE + EntryColumns.TABLE_NAME + ADD + EntryColumns.IS_SCROLL_ZOOM + ' ' + FeedData.TYPE_BOOLEAN);
+
+        if (oldVersion < 46) {
+            executeCatchedSQL(database, ALTER_TABLE + EntryColumns.TABLE_NAME + ADD + EntryColumns.SCROLL_ANCHOR_IDX + ' ' + FeedData.TYPE_INT);
+            executeCatchedSQL(database, ALTER_TABLE + EntryColumns.TABLE_NAME + ADD + EntryColumns.SCROLL_ANCHOR_OFFSET + ' ' + FeedData.TYPE_INT);
+        }
 
     }
     private void executeCatchedSQL(SQLiteDatabase database, String query) {

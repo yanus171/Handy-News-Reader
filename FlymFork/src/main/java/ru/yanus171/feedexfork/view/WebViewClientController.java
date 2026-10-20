@@ -143,6 +143,12 @@ class WebViewClientController {
                     ? mWebView.mEntryView.mEntryFragment.getActivity().getIntent().getStringExtra( "SCROLL_TEXT" )
                     : null;
             final boolean isSearch = searchText != null && !searchText.isEmpty();
+            mWebView.mEntryView.Log( "ScheduleScrollTo newContentHeight=" + newContentHeight
+                + " mLastContentHeight=" + mWebView.mLastContentHeight
+                + " mIsPageFinished=" + mIsPageFinished
+                + " mIsScrollScheduled=" + mIsScrollScheduled
+                + " mScrollPartY=" + mWebView.mEntryView.mScrollPartY
+                + " elapsed=" + (new Date().getTime() - startTime) );
             if ( mIsPageFinished && !mIsScrollScheduled && newContentHeight > 0 && newContentHeight == mWebView.mLastContentHeight) {
                 if (!mWebView.mEntryView.mLoadTitleOnly) {
                     mWebView.mEntryView.mContentWasLoaded = true;
@@ -163,6 +169,10 @@ class WebViewClientController {
                         mWebView.mEntryView.mEntryFragment.UpdateHeader();
                         if ( !mWebView.mEntryView.mEntryFragment.mAnchor.isEmpty() )
                             mWebView.mEntryView.moveToAnchor( mWebView, mWebView.mEntryView.mEntryFragment.mAnchor );
+                        else if ( mWebView.mEntryView.mScrollAnchorIdx >= 0 )
+                            mWebView.mEntryView.RestoreScrollAnchor(
+                                mWebView.mEntryView.mScrollAnchorIdx,
+                                mWebView.mEntryView.mScrollAnchorOffset);
                         else
                             mWebView.ScrollToY();
                     });
@@ -171,6 +181,7 @@ class WebViewClientController {
             } else
                 PostDelayed( view, startTime );
             mWebView.mLastContentHeight = newContentHeight;
+            mWebView.mEntryView.Log( "ScheduleScrollTo updated mLastContentHeight=" + mWebView.mLastContentHeight );
         }
 
         void PostDelayed( final WebView view, long startTime ) {

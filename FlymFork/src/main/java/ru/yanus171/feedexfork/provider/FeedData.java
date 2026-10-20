@@ -270,6 +270,8 @@ public class FeedData {
         public static final String AUTHOR = "author";
         public static final String IMAGE_URL = "image_url";
         public static final String SCROLL_POS = "scroll_pos";
+        public static final String SCROLL_ANCHOR_IDX = "scroll_anchor_idx";
+        public static final String SCROLL_ANCHOR_OFFSET = "scroll_anchor_offset";
         public static final String IS_NEW = "new";
         public static final String IS_WAS_AUTO_UNSTAR = "was_auto_unstar";
         public static final String IS_WITH_TABLES = "with_tables";

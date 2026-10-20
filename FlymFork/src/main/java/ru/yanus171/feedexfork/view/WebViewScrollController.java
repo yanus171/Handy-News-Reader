@@ -29,9 +29,24 @@ class WebViewScrollController {
 
     /** Восстановить сохранённую позицию скролла {@code mScrollPartY}. */
     void ScrollToY() {
-        mWebView.mEntryView.Log( "ScrollToY" );
-        if ( mWebView.mEntryView.GetScrollY() > 0 )
-            mWebView.scrollTo( 0, mWebView.mEntryView.GetScrollY() );
+        int targetY = mWebView.mEntryView.GetScrollY();
+        mWebView.mEntryView.Log( "ScrollToY targetY=" + targetY
+            + " currentY=" + mWebView.getScrollY()
+            + " contentHeight=" + GetContentHeight()
+            + " scale=" + mWebView.getScale()
+            + " webViewHeight=" + mWebView.getHeight() );
+        if ( targetY > 0 ) {
+            mWebView.scrollTo( 0, targetY );
+            mWebView.post( () -> {
+                int actualY = mWebView.getScrollY();
+                double contentHeight = GetContentHeight();
+                if ( contentHeight > 0 ) {
+                    mWebView.mEntryView.mScrollPartY = actualY / contentHeight;
+                    mWebView.mEntryView.Log( "ScrollToY post actualY=" + actualY
+                        + " mScrollPartY=" + mWebView.mEntryView.mScrollPartY );
+                }
+            } );
+        }
     }
 
     /** Плавный скролл к абсолютной позиции {@code y} пикселей. */

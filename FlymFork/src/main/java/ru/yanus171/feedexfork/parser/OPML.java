@@ -118,6 +118,8 @@ import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.LINK;
 import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.MOBILIZED_HTML;
 import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.READ_DATE;
 import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.SCROLL_POS;
+import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.SCROLL_ANCHOR_IDX;
+import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.SCROLL_ANCHOR_OFFSET;
 import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.TITLE;
 import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.X_OFFSET;
 import static ru.yanus171.feedexfork.provider.FeedData.EntryColumns.ZOOM;
@@ -383,7 +385,8 @@ public class OPML {
             IS_NEW, IS_READ, SCROLL_POS, ABSTRACT,
             AUTHOR, DATE, FETCH_DATE, IMAGE_URL,
             IS_FAVORITE, EntryColumns._ID, GUID, IS_WAS_AUTO_UNSTAR,
-            IS_WITH_TABLES, READ_DATE, IS_LANDSCAPE, MOBILIZED_HTML, _ID, ZOOM, X_OFFSET, IS_SCROLL_ZOOM };
+            IS_WITH_TABLES, READ_DATE, IS_LANDSCAPE, MOBILIZED_HTML, _ID, ZOOM, X_OFFSET, IS_SCROLL_ZOOM,
+            SCROLL_ANCHOR_IDX, SCROLL_ANCHOR_OFFSET };
 
 //    private static String GetMobilizedText(long entryID ) {
 //        String result = "";
@@ -409,6 +412,8 @@ public class OPML {
                 WriteBoolValue(writer, cur, IS_NEW, 2);
                 WriteBoolValue(writer, cur, IS_READ, 3);
                 WriteText(writer, cur, SCROLL_POS, 4);
+                WriteText(writer, cur, SCROLL_ANCHOR_IDX, 22);
+                WriteText(writer, cur, SCROLL_ANCHOR_OFFSET, 23);
                 if ( saveAbstract ) {
                     WriteEncodedText(writer, cur, ABSTRACT, 5);
                 }
@@ -665,6 +670,8 @@ public class OPML {
                 putString( values, DATE, attributes, DATE);
                 putString( values, TITLE, attributes, TITLE);
                 putString( values, SCROLL_POS, attributes, SCROLL_POS );
+                putString( values, SCROLL_ANCHOR_IDX, attributes, SCROLL_ANCHOR_IDX );
+                putString( values, SCROLL_ANCHOR_OFFSET, attributes, SCROLL_ANCHOR_OFFSET );
                 putString( values, AUTHOR, attributes, AUTHOR );
                 putString( values, IMAGE_URL, attributes, IMAGE_URL);
                 putString( values, GUID, attributes, GUID);

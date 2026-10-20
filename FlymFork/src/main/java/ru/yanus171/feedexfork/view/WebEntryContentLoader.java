@@ -150,9 +150,33 @@ public class WebEntryContentLoader {
         }
         mWebView.mLastContentHeight = 0;
 
+        data = injectBlockIndexes(data);
         data = injectAnchorClickCallback(data);
 
         mWebView.loadDataWithBaseURL(BASE_URL, data, TEXT_HTML, Constants.UTF8, null);
+    }
+
+    /** Проставляет data-idx каждому блоку, чтобы можно было восстановить позицию
+     *  по тексту, а не по доле высоты (доля не переносится между ориентациями). */
+    @NonNull
+    private static String injectBlockIndexes(String data) {
+        java.util.regex.Pattern p = java.util.regex.Pattern.compile(
+            "<(p|div|h[1-6]|li|blockquote|pre)(\\s[^>]*)?>",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+        java.util.regex.Matcher m = p.matcher(data);
+        StringBuffer sb = new StringBuffer();
+        int idx = 0;
+        while (m.find()) {
+            String tag = m.group(1);
+            String attrs = m.group(2) == null ? "" : m.group(2);
+            if (attrs.contains("data-idx="))
+                m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(m.group()));
+            else
+                m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(
+                    "<" + tag + attrs + " data-idx=\"" + (idx++) + "\">"));
+        }
+        m.appendTail(sb);
+        return sb.toString();
     }
 
     @NonNull
