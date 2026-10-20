@@ -29,14 +29,14 @@ class WebViewScrollController {
 
     private final WebViewExtended mWebView;
 
-    /** Высота одной строки контента в px (измеряется раз через JS после загрузки). 0 = ещё не измерено. */
+    /** Height of one content line in px (measured once via JS after load). 0 = not measured yet. */
     private int mLineHeightPx;
 
     WebViewScrollController(WebViewExtended webView) {
         mWebView = webView;
     }
 
-    /** Восстановить сохранённую позицию скролла {@code mScrollPartY}. */
+    /** Restore the saved scroll position {@code mScrollPartY}. */
     void ScrollToY() {
         int targetY = mWebView.mEntryView.GetScrollY();
         mWebView.mEntryView.Log( "ScrollToY targetY=" + targetY
@@ -58,7 +58,7 @@ class WebViewScrollController {
         }
     }
 
-    /** Плавный скролл к абсолютной позиции {@code y} пикселей. */
+    /** Smooth scroll to absolute position {@code y} in pixels. */
     void ScrollSmoothTo(int y) {
         ObjectAnimator anim = ObjectAnimator.ofInt(mWebView, "scrollY", mWebView.getScrollY(), y);
         anim.setDuration(PAGE_SCROLL_DURATION_MSEC);
@@ -66,12 +66,12 @@ class WebViewScrollController {
         anim.start();
     }
 
-    /** Полная высота контента с учётом масштаба. */
+    /** Full content height including scale. */
     double GetContentHeight() {
         return mWebView.getContentHeight() * mWebView.getScale();
     }
 
-    /** Высота одной страницы без статусной строки. */
+    /** Height of one page without the status bar. */
     int getPageHeight() {
         return mWebView.getHeight() - mWebView.mEntryView.mEntryFragment.mStatusText.GetHeight();
     }
@@ -132,12 +132,12 @@ class WebViewScrollController {
         ScrollSmoothTo( mWebView.getScrollY() + direction * step );
     }
 
-    /** Число страниц при текущем масштабе. */
+    /** Number of pages at the current scale. */
     int getPageCount() {
         return (int) (GetContentHeight() / getPageHeight());
     }
 
-    /** Вызывается из {@link WebViewExtended#onScrollChanged}. */
+    /** Called from {@link WebViewExtended#onScrollChanged}. */
     void onScrollChanged() {
         Status().HideByScroll();
         if ( mWebView.mEntryView.mEntryFragment != null )
@@ -147,7 +147,7 @@ class WebViewScrollController {
             mWebView.mScrollChangeListener.run();
     }
 
-    /** Сохранить позицию: доля + якорь (data-idx, offset) + ориентация. */
+    /** Save position: scroll part + anchor (data-idx, offset) + orientation. */
     void saveAnchor() {
         if ( !mWebView.mEntryView.mContentWasLoaded )
             return;
@@ -191,7 +191,7 @@ class WebViewScrollController {
             });
     }
 
-    /** Восстановить позицию по якорю (data-idx + offset). */
+    /** Restore position by anchor (data-idx + offset). */
     void restoreAnchor(int idx, int offset) {
         if ( idx < 0 )
             return;
@@ -207,7 +207,7 @@ class WebViewScrollController {
             null);
     }
 
-    /** Абсолютный scrollY из сохранённой доли. */
+    /** Absolute scrollY computed from the saved scroll part. */
     int getScrollY() {
         double contentHeight = GetContentHeight();
         mWebView.mEntryView.Log( "GetScrollY mScrollPartY=" + mWebView.mEntryView.mScrollPartY + " contentHeight=" + contentHeight
@@ -215,7 +215,7 @@ class WebViewScrollController {
         return contentHeight * mWebView.mEntryView.mScrollPartY != 0 ? (int) (contentHeight * mWebView.mEntryView.mScrollPartY) : 0;
     }
 
-    /** Доля прокрутки 0..1. */
+    /** Scroll part in 0..1 range. */
     double getViewScrollPartY() {
         return mWebView.getContentHeight() != 0 ? mWebView.getScrollY() / GetContentHeight() : 0;
     }

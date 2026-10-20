@@ -156,8 +156,9 @@ public class WebEntryContentLoader {
         mWebView.loadDataWithBaseURL(BASE_URL, data, TEXT_HTML, Constants.UTF8, null);
     }
 
-    /** Проставляет data-idx каждому блоку, чтобы можно было восстановить позицию
-     *  по тексту, а не по доле высоты (доля не переносится между ориентациями). */
+    /** Assigns data-idx to every block so the reading position can be restored
+     *  by text anchor instead of height fraction (fraction does not transfer
+     *  across orientation changes). */
     @NonNull
     private static String injectBlockIndexes(String data) {
         java.util.regex.Pattern p = java.util.regex.Pattern.compile(
