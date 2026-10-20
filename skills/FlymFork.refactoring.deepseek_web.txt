@@ -1,0 +1,272 @@
+# FlymFork: навыки рефакторинга
+
+## Формат диалога
+1. Одна команда — один буфер. Команды объединяются в один bash-блок,
+   оканчивающийся `| termux-clipboard-set`.
+2. Команда — одной строкой. Хвост `| termux-clipboard-set` при переносе
+   теряется.
+3. Сборку запускает человек (алиас `i`). Ассистент даёт команды только
+   на чтение и правку.
+4. Termux не имеет `/tmp`. Использовать `$HOME/build.log`.
+
+## Алгоритм одного шага выноса
+1. Grep по всем потребителям, включая:
+   - `FetcherService.<метод>` (прямой вызов)
+   - `import static ...FetcherService.<метод>` (Java)
+   - `import ru.yanus171.feedexfork.service.FetcherService.*` (Kotlin wildcard)
+   - голые имена в файлах с wildcard-импортом
+2. Grep по всем использованиям имён, связанных с блоком (поля, константы,
+   enum'ы) — не только самого метода.
+3. Получить точный текст метода через `awk`.
+4. Правка через `src.replace(<точный_текст>, "")`, НЕ через strip_method.
+   strip_method с балансировкой скобок удаляет лишнее, если рядом есть
+   строки с `{` или `}` в комментариях или литералах.
+5. Делегаты для внешних потребителей: оставить тонкую обёртку в старом месте.
+6. Grep-проверка после правки.
+7. Сборка.
+8. Точечный `git add <файлы>`, потом `git commit`. Никогда `git add -A`.
+
+## Приватные поля при выносе
+- private поля класса A, читаемые из B (тот же пакет) -> package-private.
+- Если B в другом пакете — public или getter/setter.
+- Не делать public без необходимости.
+
+## Карта вынесенных классов из FetcherService
+| Класс | Что содержит | Делегаты в FetcherService |
+|---|---|---|
+| EntryActiveTracker | список активных ID статей | 5 |
+| NotUpdatedFeedsRegistry | трекер необновившихся фидов | 1 |
+| FetcherNotifications | уведомления, PendingIntent | 2 |
+| ExecutorFactory | пулы потоков | 0 |
+| FutureWaiter | ожидание Future, DownloadResult | 0 |
+| EntryImageDownloader | скачивание картинок | 3 |
+| GhostCleaner | удаление призрачных файлов | 0 |
+| ImageSizer | подсчёт размеров картинок | 0 |
+| LinkLoader | LoadLink, GetEntryUri, Intent-фабрики | 4 |
+
+## Карта вынесенных классов из WebEntryView
+| Класс | Что содержит |
+|---|---|
+| EntryMenuBuilder | onOptionsItemSelected, onPrepareOptionsMenu, showHTML, editArticleUrl, shareAllText |
+| ExtractRuleEditor | openTagMenu, правила извлечения |
+| FullTextController | LoadFullText, ReloadFullText, onClickFullText/OriginalText |
+| EntryImageController | downloadImage, downloadNextImages, downloadAllImages |
+| EnclosureController | onClickEnclosure, showEnclosure |
+
+## Карта вынесенных классов из WebViewExtended
+| Класс | Что содержит |
+|---|---|
+| JsBridgeHost | интерфейс: doNotShowMenu, getEntryViewManager, getEntryView |
+| ArticleJsBridge | injectedJSObject |
+| ImageDownloadJsBridge | ImageDownloadJavaScriptObject |
+| AnchorNavigationJsBridge | anchorNav |
+| ImageDownloadNotifier | ScheduledNotifyObservers, ImageDownloadObservable |
+| WebViewClientController | shouldOverrideUrlLoading, onPageFinished, ScheduleScrollTo |
+| WebChromeClientController | onShowCustomView, onHideCustomView, onProgressChanged |
+| WebViewScrollController | ScrollToY, ScrollSmoothTo, GetContentHeight, onScrollChanged |
+| WebViewTouchHandler | обработка тапов/свайпов |
+
+## Публичный контракт FetcherService (нельзя ломать)
+
+Методы, вызываемые извне (оставлять делегаты или на месте):
+- Status() — 30+ файлов
+- Start(Intent, boolean), GetIntent(String) — EntriesListFragment, OPML, AutoWorker
+- Process(Intent, Service) — AutoWorker
+- GetEntryActivityIntent, GetActionIntent — HomeActivity, EntriesCursorAdapter, EntryView
+- GetEntryUri — EntryActivity, EditFeedActivity.kt, HTMLParser.kt, BroadcastActionReciever.kt
+- LoadLink — EntryActivity, HTMLParser.kt
+- mobilizeEntry — WebEntryView через FullTextController
+- hasMobilizationTask — EntryFragment, FullTextController
+- GetExtrenalLinkFeedID, GetExtrenalLinkFeedIDLong — DrawerAdapter, OPML, FeedData, PrefUtils, и др.
+- addActiveEntryID, removeActiveEntryID, setEntryIDActiveList, clearActiveEntryID, isEntryIDActive — EntryActivity, BaseEntryPagerAdapter, EntriesListFragment
+- setDownloadImageCursorNeedsRequery — EntryActivity
+- CancelStarNotification — EntriesCursorAdapter, EntryFragment
+- addImagesToDownload — RssAtomParser, OneWebPageParser.kt
+- downloadEntryImages — HtmlUtils, WebEntryContentLoader
+- getNotUpdatedFeeds — DebugApp
+- deleteAllFeedEntries — EntriesListFragment
+- isBatteryLow — AutoWorker.kt
+- GetDefaultKeepTime, GetDefaultRefreshInterval — EditFeedActivity.kt
+- isNotCancelRefresh — OPML
+- isLinkToLoad — WebEntryActions
+- StartServiceLoadExternalLink — LoadLinkLaterActivity
+- addEntriesToMobilize — RssAtomParser
+
+Поля (публичные static):
+- mIsWiFi — LongOper
+- mMaxImageDownloadCount — RssAtomParser, HtmlUtils, WebEntryContentLoader, WebEntryView, EntryImageController
+- mMarkAsStarredFoundList — FeedFilters
+
+Enum'ы: AutoDownloadEntryImages, ForceReload (внутри FetcherService).
+
+Константы: ACTION_REFRESH_FEEDS, ACTION_MOBILIZE_FEEDS, EXTRA_STAR,
+EXTRA_LABEL_ID_LIST, FETCHMODE_EXERNAL_LINK, CUSTOM_KEEP_TIME,
+CUSTOM_REFRESH_INTERVAL, IS_ONE_WEB_PAGE, IS_RSS, NEXT_PAGE_URL_CLASS_NAME,
+NEXT_PAGE_MAX_COUNT, MILLS_IN_DAY, FEED_LINK_PATTERN.
+
+## Особые случаи
+- Kotlin wildcard: HTMLParser.kt содержит
+  `import ru.yanus171.feedexfork.service.FetcherService.*`.
+  Любой публичный static член FetcherService виден там без квалификатора.
+  Перед выносом — `grep "имя" HTMLParser.kt`.
+- Try-with-resources с Cursor — сохранять точно.
+- GetExtrenalLinkFeedID ленивая, с synchronized. Оставлять в FetcherService.
+- Если удаляемый метод содержит { или } в комментариях — использовать
+  src.replace, не strip_method.
+
+## Проверенные факты сборки
+- Flavor full содержит Kotlin PDF (PDFViewEntryView.kt,
+  PDFViewScrollAndPosition.kt) в src/full/java/...
+- Flavor fdroid — без PDF, свой EntryViewFactory.java в src/fdroid/java/...
+- Сборка через install.sh в корне или алиас i.
+- Gradle из ~/.gradle/wrapper/dists/gradle-*-bin/*/gradle-*/bin/gradle.
+- aapt2 переопределён: -Pandroid.aapt2FromMavenOverride=.../aapt2
+- Java 21, source/target = 8.
+
+## Стиль кода
+- Префикс m для нестатических полей: mEntryView, mScrollPartY
+- Префикс Get/Set для аксессоров: GetData(), SetIsFavorite(), GetScrollY()
+- Status().Start / Status().End для прогресса
+- UiUtils.RunOnGuiThread для UI
+- PrefUtils.getBoolean / putStringCommit для настроек
+- Dog.v / Dog.d для логов
+
+## Запрещено
+- Никогда git add -A. Только точечные пути.
+- Никогда git reset --hard без явного согласия.
+- Никогда удаление метода без предварительного grep по потребителям,
+  включая wildcard-импорты.
+- Никогда strip_method с балансировкой скобок на файлах с комментариями
+  или строковыми литералами, содержащими { или }.
+- Никогда изменение сигнатуры публичного метода в FetcherService,
+  EntryView, WebViewExtended, EntryFragment без анализа всех потребителей.
+
+## Навыки диагностики (из практики диалога)
+
+### Путь проекта
+- Проект: `/data/data/com.termux/files/home/Yandex.Disk/Projects/Flym`
+  (сокращённо `~/.../Projects/Flym`). Внутри — модуль `FlymFork/`.
+- Сборка и установка: алиас `i` = `install.sh` в корне проекта.
+  Ставит на `emulator-5554`; если устройства нет — `termux-open` APK.
+- Запуск сборки с выводом в буфер:
+  `cd .../Flym && ( bash -ic 'i' 2>&1 ) | termux-clipboard-set`
+- Если алиас не раскрывается в подоболочке — `( bash install.sh 2>&1 ) | termux-clipboard-set`.
+
+### Формат команд ассистента
+- Каждая команда — одной строкой, оканчивается `| termux-clipboard-set`.
+- Пайп ставить на **весь блок**: `( cmd 2>&1 ) | termux-clipboard-set`.
+  Не `python3 ... 2>&1 | termux-clipboard-set` после heredoc — stdout
+  уйдёт в терминал, в буфер попадёт пусто.
+- Для heredoc: `cd ... && ( python3 - <<'PY' ... PY ) 2>&1 | termux-clipboard-set`.
+- Если команда может зависнуть (adb без устройства) — `timeout 5 adb devices`.
+- Пользователь присылает содержимое буфера; ассистент буфер не видит.
+
+### Правка файлов: якоря и отступы
+- Якорь в `src.replace` должен совпадать **побайтово**, включая табуляцию.
+- Реальный отступ в `DebugApp.java` — две табуляции (`\t\t`), не пробелы.
+- `cat -A` показывает `^I` = табуляция, `$` = конец строки. Использовать
+  для сверки якоря перед правкой.
+- `od -c` — когда `cat -A` недостаточно (нужны точные байты).
+- Если якорь не совпал — не гадать, а прочитать фрагмент `awk ... | cat -A`
+  или `| od -c` и собрать якорь заново.
+- **CRLF**: `FeedData.java`, `DatabaseHelper.java`, `OPML.java` — CRLF.
+  `EntryView.java`, `WebEntryView.java`, `WebViewClientController.java`,
+  `WebEntryContentLoader.java` — LF.
+- Для CRLF-файлов читать/писать с `open(..., newline="")`, иначе Python
+  молча конвертирует `\r\n` → `\n` и якоря с `\r\n` не находятся.
+- Для правок, не зависящих от отступов, — регулярное выражение
+  с `\s*` вместо табуляций.
+- Python-патч должен падать **до** `write_text`, если якорь не найден
+  (`raise SystemExit`), и проверять `src.count(old) == 1` — иначе
+  возможен дубль вставки.
+- Перед повторным патчем проверять `grep -c` — не применилась ли правка
+  уже (иначе `NOT FOUND` на пропатченном файле).
+
+### Два класса с именем Log
+- `android.util.Log` и `ru.yanus171.feedexfork.utils.Log` — одноимённые.
+- В `DebugApp.java` импортирован `android.util.Log`, поэтому
+  `Log.GetText()` не компилируется.
+- Решение: квалифицировать полностью —
+  `ru.yanus171.feedexfork.utils.Log.GetText()`.
+- Не менять импорты ради этого: `android.util.Log` используется в других
+  местах `DebugApp`.
+
+### Логи приложения
+- `EntryView.Log(String)` → `ru.yanus171.feedexfork.utils.Log.Add(...)`.
+- `Log.Add` хранит `ArrayDeque<String>` до 1000 записей, с меткой времени
+  `HH:mm:ss.SSS`.
+- Пункт меню «Show log» → `Log.Show(context)`: пишет `mList.toString()`
+  в файл кэша и открывает его.
+- `DebugApp.SendReport` формирует отчёт: `APP LOG` = `ErrorLog`
+  (только ошибки через `AddErrorToLog`), `PREFERENCES`, `NOT_UPDATED_FEEDS`,
+  `Info`. `Log.mList` в отчёт **не попадал** — добавлен `Log.GetText()`
+  перед `GetErrorLog()`.
+- `DebugApp.GetLogCat()` выполняет `logcat -d ... *:S`, но в `SendReport`
+  **не вызывается**. Если нужен logcat в отчёте — добавить отдельно.
+- `Dog` (`ru.yanus171.feedexfork.utils.Dog`) пишет в `android.util.Log`
+  только при `BuildConfig.DEBUG`. В отчёт и «Show log» не попадает.
+  Для диагностики в отчёте использовать `EntryView.Log` / `Log.Add`.
+
+### Позиция чтения: доля и якорь
+- Доля `mScrollPartY` (0..1) в БД, ключ `SCROLL_POS`. Доля **не переносится**
+  между ориентациями: высота контента разная (`contentHeight` 1285138 в
+  портрете, 774996 в ландшафте), доля от старой высоты даёт другое место.
+- Решение: якорь по тексту. В HTML при генерации (`WebEntryContentLoader.LoadData`)
+  проставляется `data-idx="N"` каждому блоку (`<p>`, `<div>`, `<h1..6>`,
+  `<li>`, `<blockquote>`, `<pre>`), через `injectBlockIndexes(data)`
+  перед `injectAnchorClickCallback(data)`.
+- `SaveScrollPos` (`WebEntryView`, override) через `evaluateJavascript`
+  находит ближайший к `scrollY` блок `[data-idx]`, сохраняет
+  `SCROLL_ANCHOR_IDX` (int) и `SCROLL_ANCHOR_OFFSET` (int, смещение внутри
+  блока) вместе с `SCROLL_POS` и `IS_LANDSCAPE`.
+- `readDataFromDB` (`EntryView`) читает `mScrollAnchorIdx` / `mScrollAnchorOffset`
+  (по `getColumnIndex`, `-1` если колонки нет).
+- `ScheduleScrollTo` (`WebViewClientController`): если `mScrollAnchorIdx >= 0`
+  → `RestoreScrollAnchor(idx, offset)`, иначе `ScrollToY()` (fallback на долю).
+- `RestoreScrollAnchor(idx, offset)` (`WebEntryView`): `evaluateJavascript`
+  находит `[data-idx="idx"]`, `window.scrollTo(0, top + offset)`.
+- Проверка `IS_LANDSCAPE` при восстановлении **не нужна**: якорь переносим
+  между ориентациями. `IS_LANDSCAPE` пишется в БД для OPML-совместимости.
+- `mSavedIsLandscape` — мёртвое поле, удалено.
+
+### Миграция БД и OPML
+- `DatabaseHelper.DATABASE_VERSION` = 46; `if (oldVersion < 46)` добавляет
+  `SCROLL_ANCHOR_IDX` и `SCROLL_ANCHOR_OFFSET` в `entries` (`FeedData.TYPE_INT`).
+- `FeedData.EntryColumns`: `SCROLL_ANCHOR_IDX = "scroll_anchor_idx"`,
+  `SCROLL_ANCHOR_OFFSET = "scroll_anchor_offset"`.
+- `OPML.java`: `ENTRIES_PROJECTION` + два поля в конец (индексы 22, 23);
+  `ExportEntries` — `WriteText(..., SCROLL_ANCHOR_IDX, 22)` и `...OFFSET, 23)`;
+  `ImportEntries` — `putString(values, SCROLL_ANCHOR_IDX, attributes, ...)`.
+- В `OPML.java` нужны статические импорты
+  `import static ...EntryColumns.SCROLL_ANCHOR_IDX;` (и `_OFFSET`), иначе
+  `cannot find symbol`.
+- `EntryView` тоже требует статических импортов `SCROLL_ANCHOR_IDX`,
+  `SCROLL_ANCHOR_OFFSET`, `IS_LANDSCAPE` (там был только `SCROLL_POS`).
+
+### Диагностика восстановления (лог)
+- `GetScrollY mScrollPartY=... contentHeight=... scale=... rawContentHeight=...`
+- `ScrollToY targetY=... currentY=... contentHeight=... scale=... webViewHeight=...`
+- `ScrollToY post actualY=... mScrollPartY=...` — после `scrollTo`, для сверки
+- `SaveScrollPos mScrollPartY=...`
+- `readDataFromDB mScrollPartY=... anchorIdx=... anchorOffset=...`
+- `RestoreScrollAnchor idx=... offset=...`
+- `ScheduleScrollTo newContentHeight=... mLastContentHeight=... mIsPageFinished=... mIsScrollScheduled=... mScrollPartY=... elapsed=...`
+- `ScheduleScrollTo updated mLastContentHeight=...`
+- `GetContentHeight()` **учитывает** масштаб: `rawContentHeight * scale == contentHeight`
+  (по логу: 467323 × 2.75 = 1285138.25). Умножать на `getScale()` не нужно.
+
+### Краш, не связанный с позицией
+- `CursorIndexOutOfBoundsException` в `WebEntryContent.<init>`
+  (`WebEntryContent.java:92`): `cursor.getString(...)` без
+  `moveToFirst()`/`getCount()`. Курсор пуст — статья удалена между
+  постановкой загрузки и завершением (например, чистка `delete_old_interval`).
+- Чинить отдельным шагом, с grep по потребителям `WebEntryContent`.
+
+### Git
+- `git add -A` запрещён. Только точечные пути (список файлов).
+- `git status --porcelain` перед коммитом: проверить, нет ли мусора
+  (пустые файлы `Compilation`, `Configure`, `Run`, `Task` появляются
+  от неудачных редиректов — удалять).
+- CRLF-предупреждения `git` (`CRLF will be replaced by LF`) — норма,
+  следствие `core.autocrlf`; на работу не влияет.
+- Коммит одной логической задачи: сообщение — что и зачем, список файлов.
