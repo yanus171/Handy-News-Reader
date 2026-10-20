@@ -113,8 +113,10 @@ class EntryOrientation {
     }
 
     private void applyForceOrientation() {
-        if (mForceOrientation == Orientation.NONE)
+        if (mForceOrientation == Orientation.NONE) {
+            mEntryFragment.getEntryActivity().applyOrientation();
             return;
+        }
 
         int or = mForceOrientation == Orientation.LANDSCAPE ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE :
                 mForceOrientation == Orientation.PORTRAIT ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT :

@@ -163,6 +163,10 @@ NEXT_PAGE_MAX_COUNT, MILLS_IN_DAY, FEED_LINK_PATTERN.
   уйдёт в терминал, в буфер попадёт пусто.
 - Для heredoc: `cd ... && ( python3 - <<'PY' ... PY ) 2>&1 | termux-clipboard-set`.
 - Если команда может зависнуть (adb без устройства) — `timeout 5 adb devices`.
+- Сборка: `bash -ic 'i' | termux-clipboard-set` в пайпе висит (интерактивный шелл держит пайп).
+  `timeout sh -c "... | termux-clipboard-set"` тоже не доносит вывод. Рабочий шаблон (на экран + в буфер, одна сессия):
+  `bash install.sh 2>&1 | tee "$HOME/build.log" | tail -40` — хвост на экране;
+  `( cat "$HOME/build.log" ) | termux-clipboard-set` — полный вывод в буфер.
 - Пользователь присылает содержимое буфера; ассистент буфер не видит.
 - Патч и сборку можно совмещать в одном блоке:
   `python3 ...` → `echo '=== build ==='` → `bash -ic 'i' 2>&1`.
