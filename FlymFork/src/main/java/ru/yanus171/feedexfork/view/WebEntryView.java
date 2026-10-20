@@ -167,10 +167,7 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
     }
     @Override
     protected int GetScrollY() {
-        double contentHeight = mWebView.GetContentHeight();
-        Log( "GetScrollY mScrollPartY=" + mScrollPartY + " contentHeight=" + contentHeight
-            + " scale=" + mWebView.getScale() + " rawContentHeight=" + mWebView.getContentHeight() );
-        return contentHeight * mScrollPartY != 0 ? (int) (contentHeight * mScrollPartY) : 0;
+        return mWebView.mScrollController.getScrollY();
     }
 
     @Override
@@ -205,69 +202,16 @@ public class WebEntryView extends EntryView implements WebViewExtended.EntryView
 
     @Override
     public double GetViewScrollPartY() {
-        return mWebView.getContentHeight() != 0 ? mWebView.getScrollY() / mWebView.GetContentHeight() : 0;
+        return mWebView.mScrollController.getViewScrollPartY();
     }
 
     @Override
     public void SaveScrollPos() {
-        if ( !mContentWasLoaded )
-            return;
-        mScrollPartY = GetViewScrollPartY();
-        Log( "SaveScrollPos mScrollPartY = " + mScrollPartY );
-        final ContentValues values = new ContentValues();
-        values.put(SCROLL_POS, mScrollPartY);
-        final int isLandscape = MainApplication.getContext().getResources().getConfiguration().orientation
-                == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? 1 : 0;
-        values.put(IS_LANDSCAPE, isLandscape);
-        mWebView.evaluateJavascript(
-            "(function(){" +
-            " var y = window.scrollY || document.documentElement.scrollTop;" +
-            " var blocks = document.querySelectorAll('[data-idx]');" +
-            " var best = null, bestTop = 0;" +
-            " for (var i = 0; i < blocks.length; i++) {" +
-            "   var top = blocks[i].getBoundingClientRect().top + y;" +
-            "   if (top <= y + 1) { best = blocks[i]; bestTop = top; } else break;" +
-            " }" +
-            " if (!best) return '{}';" +
-            " return JSON.stringify({idx: parseInt(best.getAttribute('data-idx')), offset: Math.max(0, Math.round(y - bestTop))});" +
-            "})()",
-            value -> {
-                try {
-                    if (value == null || value.equals("null") || value.equals("{}"))
-                        return;
-                    String s = value;
-                    if (s.startsWith("\"") && s.endsWith("\""))
-                        s = s.substring(1, s.length() - 1).replace("\\\"", "\"");
-                    org.json.JSONObject obj = new org.json.JSONObject(s);
-                    if (obj.has("idx"))
-                        values.put(SCROLL_ANCHOR_IDX, obj.getInt("idx"));
-                    if (obj.has("offset"))
-                        values.put(SCROLL_ANCHOR_OFFSET, obj.getInt("offset"));
-                } catch (Exception e) {
-                    Dog.e("SaveScrollPos anchor parse", e);
-                }
-                try {
-                    ContentResolver cr = MainApplication.getContext().getContentResolver();
-                    cr.update(FeedData.EntryColumns.CONTENT_URI(mEntryId), values, null, null);
-                } catch (Exception e) {
-                    Dog.e("SaveScrollPos anchor update", e);
-                }
-            });
+        mWebView.mScrollController.saveAnchor();
     }
 
     public void RestoreScrollAnchor(int idx, int offset) {
-        if ( idx < 0 )
-            return;
-        Log( "RestoreScrollAnchor idx=" + idx + " offset=" + offset );
-        mWebView.evaluateJavascript(
-            "(function(){" +
-            " var el = document.querySelector('[data-idx=\"" + idx + "\"]');" +
-            " if (!el) return;" +
-            " var y = window.scrollY || document.documentElement.scrollTop;" +
-            " var top = el.getBoundingClientRect().top + y;" +
-            " window.scrollTo(0, Math.max(0, Math.round(top + " + offset + ")));" +
-            "})()",
-            null);
+        mWebView.mScrollController.restoreAnchor(idx, offset);
     }
 
     @Override

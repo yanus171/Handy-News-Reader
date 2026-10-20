@@ -117,7 +117,7 @@ public class WebViewExtended extends WebView implements Handler.Callback, JsBrid
     private AnchorNavigationJsBridge mAnchorNavigationObject;
     private WebViewClientController mWebViewClientController;
     private WebChromeClientController mWebChromeClientController;
-    private WebViewScrollController mScrollController;
+    WebViewScrollController mScrollController;
     private WebViewTouchHandler mTouchHandler;
 
     public WebViewExtended( Context context, WebEntryView entryView ) {
