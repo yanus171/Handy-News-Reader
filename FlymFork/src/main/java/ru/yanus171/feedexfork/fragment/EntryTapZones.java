@@ -51,7 +51,10 @@ public class EntryTapZones {
         UpdateButton( R.id.rightTopBtn, visible );
         UpdateButton( R.id.leftTopBtnFS, visible );
         UpdateButton( R.id.rightTopBtnFS, visible );
-        UpdateButton( R.id.entryCenterBtn, visible && !mFragment.mControlPanel.isVisible() );
+        final boolean isControlPanelVisible = mFragment.mControlPanel != null && mFragment.mControlPanel.isVisible();
+        UpdateButton( R.id.entryCenterBtn, visible && !isControlPanelVisible );
+        mRootView.findViewById(R.id.entryCenterBtn).setVisibility(
+            isControlPanelVisible ? View.GONE : View.VISIBLE );
 
         final EntryView view = mFragment.GetSelectedEntryView();
         final boolean isBackBtnVisible = view != null && view.CanGoBack() && visible;
