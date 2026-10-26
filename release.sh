@@ -173,35 +173,53 @@ fi
 cp "$APK" "$RELEASE_DIR/"
 echo "$RELEASE_DIR/$(basename "$APK")"
 
+# --- бэкап проекта на Samba ---
+if [ -x "$PWD/backup_samba.sh" ]; then
+    echo
+    echo "Запуск бэкапа проекта на Samba..."
+    if ! "$PWD/backup_samba.sh"; then
+        echo "Внимание: бэкап на Samba не удался (сборка продолжается)." >&2
+    fi
+else
+    echo "Внимание: backup_samba.sh не найден или не исполняемый, бэкап пропущен." >&2
+fi
+
+# --- загрузка на Яндекс.Диск (не критично) ---
 RCLONE_REMOTE="yandex"
 YANDEX_DIR="apk/full/release"
 YANDEX_PATH="$RCLONE_REMOTE:$YANDEX_DIR"
-
-rclone copy "$APK" "$YANDEX_PATH"
-echo
-echo "На Диске: $YANDEX_PATH/$(basename "$APK")"
+if rclone copy "$APK" "$YANDEX_PATH"; then
+    echo
+    echo "На Диске: $YANDEX_PATH/$(basename "$APK")"
+else
+    echo "Внимание: не удалось загрузить APK на Яндекс.Диск (сборка продолжается)." >&2
+    YANDEX_PATH=""
+fi
 
 # --- создание публичной ссылки ---
-echo
-echo "Создание публичной ссылки..."
-PUBLIC_LINK="$(rclone link "$YANDEX_PATH/$(basename "$APK")" | tail -1)"
-if [ -n "$PUBLIC_LINK" ]; then
-    echo "Публичная ссылка:"
-    echo "$PUBLIC_LINK"
-    # --- копирование ссылки в буфер обмена (termux-api) ---
-    if command -v termux-clipboard-set >/dev/null 2>&1; then
-        if ! pm list packages com.termux.api 2>/dev/null | grep -q com.termux.api; then
-            echo "Внимание: приложение Termux:API не установлено." >&2
-            echo "Установите его из F-Droid (com.termux.api), затем перезапустите Termux." >&2
-        elif printf '%s %s\n' "$PUBLIC_LINK" "v$NEW_VERSION_NAME" | timeout 5 termux-clipboard-set; then
-            echo "Ссылка скопирована в буфер обмена."
+if [ -n "$YANDEX_PATH" ]; then
+    echo
+    echo "Создание публичной ссылки..."
+    PUBLIC_LINK="$(rclone link "$YANDEX_PATH/$(basename "$APK")" | tail -1)"
+    if [ -n "$PUBLIC_LINK" ]; then
+        echo "Публичная ссылка:"
+        echo "$PUBLIC_LINK"
+        if command -v termux-clipboard-set >/dev/null 2>&1; then
+            if ! pm list packages com.termux.api 2>/dev/null | grep -q com.termux.api; then
+                echo "Внимание: приложение Termux:API не установлено." >&2
+                echo "Установите его из F-Droid (com.termux.api), затем перезапустите Termux." >&2
+            elif printf "%s %s\n" "$PUBLIC_LINK" "v$NEW_VERSION_NAME" | timeout 5 termux-clipboard-set; then
+                echo "Ссылка скопирована в буфер обмена."
+            else
+                echo "Внимание: не удалось скопировать ссылку в буфер обмена (timeout)." >&2
+            fi
         else
-            echo "Внимание: не удалось скопировать ссылку в буфер обмена (timeout)." >&2
+            echo "Внимание: termux-clipboard-set не найден, установите termux-api (pkg install termux-api)." >&2
         fi
     else
-        echo "Внимание: termux-clipboard-set не найден, установите termux-api (pkg install termux-api)." >&2
+        echo "Не удалось получить ссылку." >&2
     fi
 else
-    echo "Не удалось получить ссылку." >&2
-    exit 1
+    echo
+    echo "Публичная ссылка не создана: APK не загружен на Яндекс.Диск." >&2
 fi

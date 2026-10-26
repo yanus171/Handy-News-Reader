@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Сборка flavor fullDebug проекта Flym (debug-подпись, пароль не нужен) и установка на устройство.
+# Сборка flavor fullDebug проекта Flym и установка через termux-open.
 
 set -euo pipefail
 
@@ -11,11 +11,14 @@ if [ -z "$GRADLE_BIN" ]; then
     exit 1
 fi
 
-ADB=/data/data/com.termux/files/usr/bin/adb
-DEVICE="emulator-5554"
+if ! command -v termux-open >/dev/null 2>&1; then
+    echo "Ошибка: termux-open не найден (нужен пакет termux-tools)" >&2
+    exit 1
+fi
 
-# --- сборка ---
+echo "build started"
 "$GRADLE_BIN" :FlymFork:assembleFullDebug \
+    --build-cache \
     -Pandroid.aapt2FromMavenOverride=/data/data/com.termux/files/usr/bin/aapt2 \
     --console=plain
 
@@ -26,13 +29,6 @@ if [ -z "$APK" ]; then
 fi
 echo "APK: $APK"
 
-# --- установка ---
-if "$ADB" get-state 2>/dev/null | grep -q device; then
-    "$ADB" -s "$DEVICE" install -r "$APK"
-    "$ADB" -s "$DEVICE" shell am start -n ru.yanus171.feedexfork/ru.yanus171.feedexfork.activity.HomeActivity
-    echo "Установлено на $DEVICE, HomeActivity запущена"
-else
-    echo "adb: устройство '$DEVICE' не найдено — открываю APK через termux-open"
-    echo "Подтвердите установку в системном диалоге Android."
-    termux-open "$APK"
-fi
+echo "Открываю системный диалог установки. Подтвердите установку в Android."
+( termux-open "$APK" >/dev/null 2>&1 & )
+sleep 1
