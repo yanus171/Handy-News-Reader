@@ -160,7 +160,10 @@ public class OPML {
     public static final String EXTRA_REMOVE_EXISTING_FEEDS_BEFORE_IMPORT = "EXTRA_REMOVE_EXISTING_FEEDS_BEFORE_IMPORT";
     public static final String FILENAME_DATETIME_FORMAT = "yyyyMMdd_HHmmss";
 
-    public static String GetAutoBackupOPMLFileName() { return getContext().getCacheDir().getAbsolutePath() + "/" + AUTO_BACKUP_OPML_FILENAME; }
+    public static String GetAutoBackupOPMLFileName() { 
+        String dateTimeStr = new SimpleDateFormat(FILENAME_DATETIME_FORMAT).format(new Date(System.currentTimeMillis()));
+        return getContext().getCacheDir().getAbsolutePath() + "/HandyNewsReader_auto_" + dateTimeStr + ".backup"; 
+    }
 
     private static final String START = "<?xml version='1.0' encoding='utf-8'?>\n<opml version='1.1'>\n<head>\n<title>Handy Reading export</title>\n<dateCreated>";
     private static final String AFTER_DATE = "</dateCreated>\n</head>\n<body>\n";
@@ -257,7 +260,7 @@ public class OPML {
 
     public static void exportToFile(String filename, boolean isBackup) throws IOException {
 
-        if ( GetAutoBackupOPMLFileName().equals(filename) && !IsAutoBackupEnabled() )
+        if ( filename.contains("HandyNewsReader_auto_") && !IsAutoBackupEnabled() )
             return;
 
 

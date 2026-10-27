@@ -69,6 +69,17 @@ object FileUtils {
     fun copyFileToDownload(fileName: String, isToast: Boolean ){
         copyFileToDownload( fileName, File( fileName ).name, "", isToast )
     }
+    fun cleanupOldBackups(maxCount: Int) {
+        val dir = File(getPublicDir().path + "/" + SUB_FOLDER)
+        if (!dir.exists()) return
+        val files = dir.listFiles { file -> file.name.startsWith("HandyNewsReader_auto_") && file.name.endsWith(".backup") }?.sortedBy { it.lastModified() } ?: return
+        if (files.size > maxCount) {
+            files.take(files.size - maxCount).forEach {
+                it.delete()
+                android.media.MediaScannerConnection.scanFile(MainApplication.getContext(), arrayOf(it.absolutePath), null, null)
+            }
+        }
+    }
     fun copyFileToDownload(fileName: String, destSubFolder: String, isToast: Boolean ){
         copyFileToDownload( fileName, File( fileName ).name, destSubFolder, isToast )
     }
@@ -127,6 +138,11 @@ object FileUtils {
             val uri = Uri.withAppendedPath(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id.toString())
             MainApplication.getContext().contentResolver.delete(uri, null, null)
         }
+        // Физическое удаление на случай, если MediaStore не видит файл (кэш)
+        try {
+            val file = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "$SUB_FOLDER$destName")
+            if (file.exists()) file.delete()
+        } catch (e: Exception) { }
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
