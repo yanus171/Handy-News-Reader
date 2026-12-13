@@ -294,6 +294,7 @@
     <string name="settings_notifications_vibrate_description">Увімкнути вібрацію при появі нових статей</string>
     <string name="settings_notifications_light">Світлодіод</string>
     <string name="settings_notifications_light_description">Мигання світлодіодом при появі нових статей</string>
+    <string name="page_scroll_one_line_overlap">Прокрутити сторінку без одного рядка</string>
     <string name="settings_remember_last_entry">Запам’ятовувати останню статтю</string>
     <string name="settings_remeber_last_entry_description">Відкривати останню статтю під час запуску, інакше список непрочитанних статей</string>
     <string name="auto_unstart_at_bottom">Забирати з обраних коли прочитано</string>
