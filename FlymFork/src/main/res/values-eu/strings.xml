@@ -273,8 +273,6 @@
     <string name="settings_notifications_vibrate_description">Gaitu bibrazioa sarrera berriak daudenean</string>
     <string name="settings_notifications_light">Argia</string>
     <string name="settings_notifications_light_description">Gaitu jakinarazpen argia sarrera berrietarako</string>
-    <string name="page_up_down_90_pct">Korritu orria %90</string>
-    <string name="page_up_down_90_pct_descr">Aurreko orriaren hainbat lerro mantentzeko, markatzen ez bada orri osoa korrituko da</string>
     <string name="settings_remember_last_entry">Gogoratu azken artikulua</string>
     <string name="settings_remeber_last_entry_description">Ireki ikusitako azken artikulua abioan, bestela irakurri gabeko sarreren zerrenda</string>
     <string name="auto_unstart_at_bottom">Kendu izarra automatikoki irakurtzen bukatzean</string>
