@@ -280,8 +280,6 @@
     <string name="settings_notifications_vibrate_description">Δόνηση στα νέα άρθρα</string>
     <string name="settings_notifications_light">LED ειδοποιήσεων</string>
     <string name="settings_notifications_light_description">Ανάβει το LED ειδοποιήσεων στα νέα άρθρα</string>
-    <string name="page_up_down_90_pct">Κατέβασμα σελίδας 90%</string>
-    <string name="page_up_down_90_pct_descr">Για να κρατιούνται κάποιες γραμμές από τη προηγούμενη σελίδα - αν δεν είναι επιλεγμένο, θα αλλάζει ολόκληρη η σελίδα</string>
     <string name="settings_remember_last_entry">Χρήση τελευταίου άρθρου</string>
     <string name="settings_remeber_last_entry_description">Άνοιγμα στην έναρξη της εφαρμογής του τελευταίου άρθρου που διαβάστηκε αλλιώς εμφάνιση λίστας μη αναγνωσμένων</string>
     <string name="auto_unstart_at_bottom">Αφαίρεση του αστεριού με το διάβασμα του άρθρου</string>
