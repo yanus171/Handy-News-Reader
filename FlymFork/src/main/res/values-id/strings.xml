@@ -294,8 +294,6 @@ maksimum per umpan<br/>
     <string name="settings_notifications_vibrate_description">Aktifkan getar saat ada entri baru</string>
     <string name="settings_notifications_light">Terang</string>
     <string name="settings_notifications_light_description">Aktifkan lampu notifikasi saat ada entri baru</string>
-    <string name="page_up_down_90_pct">Gulir halaman 90%</string>
-    <string name="page_up_down_90_pct_descr">(Dengan menyentuh layar atas|bawah) Ini mempertahankan beberapa baris halaman sebelumnya - jika tidak dicentang, seluruh halaman akan bergulir</string>
     <string name="settings_remember_last_entry">Ingat artikel terakhir</string>
     <string name="settings_remeber_last_entry_description">Buka artikel terakhir dilihat saat mulai, atau buka daftar artikel belum dibaca</string>
     <string name="auto_unstart_at_bottom">Otomatis buang tanda favorit setelah selesai membaca</string>
