@@ -287,8 +287,6 @@
     <string name="settings_notifications_vibrate_description">Hará vibrar el terminal al recibir nuevos artículos</string>
     <string name="settings_notifications_light">Luminosa</string>
     <string name="settings_notifications_light_description">Activar luz de notificación en nuevos artículos</string>
-    <string name="page_up_down_90_pct">Desplazar la página 90%</string>
-    <string name="page_up_down_90_pct_descr">(Pulsando en el borde superior| inferior de pantalla) Preserva varias líneas de la página anterior - si no se marca, se desplazará toda la página</string>
     <string name="settings_remember_last_entry">Recordar último artículo</string>
     <string name="settings_remeber_last_entry_description">Abrir el último artículo visto al inicio, de lo contrario ver la lista de artículos no leídos</string>
     <string name="auto_unstart_at_bottom">Eliminar de favoritos tras lectura</string>
