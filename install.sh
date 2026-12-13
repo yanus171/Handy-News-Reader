@@ -19,7 +19,7 @@ fi
 echo "build started"
 "$GRADLE_BIN" :FlymFork:assembleFullDebug \
     --build-cache \
-    -Pandroid.aapt2FromMavenOverride=/data/data/com.termux/files/usr/bin/aapt2 \
+    -Pandroid.aapt2FromMavenOverride=$HOME/aapt2_static/build-tools/aapt2 \
     --console=plain
 
 APK="$(ls "$PWD"/FlymFork/build/outputs/apk/full/debug/*.apk 2>/dev/null | head -1)"
