@@ -295,8 +295,6 @@
     <string name="settings_notifications_vibrate_description">对新条目响铃</string>
     <string name="settings_notifications_light">亮</string>
     <string name="settings_notifications_light_description">对新条目启用通知灯</string>
-    <string name="page_up_down_90_pct">页面滚动90%</string>
-    <string name="page_up_down_90_pct_descr">(轻按屏幕顶部/底部) 保留上一页的几行 - 如果不选中，整个页面将会滚动</string>
     <string name="settings_remember_last_entry">记忆最近文章</string>
     <string name="settings_remeber_last_entry_description">启动时打开上次查看的文章，否则打开未读条目列表</string>
     <string name="auto_unstart_at_bottom">完成阅读后自动取消文章加星</string>
