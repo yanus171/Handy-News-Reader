@@ -31,6 +31,11 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -52,7 +57,9 @@ import ru.yanus171.feedexfork.utils.Dog;
 import ru.yanus171.feedexfork.utils.FileUtils;
 import ru.yanus171.feedexfork.utils.HtmlUtils;
 import ru.yanus171.feedexfork.utils.NetworkUtils;
+import ru.yanus171.feedexfork.utils.Timer;
 import ru.yanus171.feedexfork.utils.PrefUtils;
+import ru.yanus171.feedexfork.utils.WebViewPageLoader;
 
 /**
  * Мобилизация записи: загрузка полного текста статьи, извлечение контента,
@@ -74,6 +81,7 @@ public final class EntryMobilizer {
                                         final boolean isForceReload,
                                         final boolean withScripts) {
         boolean success = false;
+        Timer mobilizeTimer = new Timer("mobilizeEntry " + entryId);
         ClearContentStepToFile();
         ContentResolver cr = contentResolver();
         Uri entryUri = EntryColumns.CONTENT_URI(entryId);
@@ -98,33 +106,23 @@ public final class EntryMobilizer {
                         if (isLinkToLoad(linkToLoad.toLowerCase()) && (isForceReload || !FileUtils.INSTANCE.isMobilized(link, entryCursor))) {
                             int abstractHtmlPos = entryCursor.getColumnIndex(EntryColumns.ABSTRACT);
 
-                            Connection connection = null;
-                            Document doc = null;
-                            final String contentIndicator = getContentIndicator(entryCursor, abstractHtmlPos);
-                            try {
-                                connection = new Connection(linkToLoad, OKHTTP);
-                                Status().ChangeProgress(R.string.extractContent);
+                                                        final String contentIndicator = getContentIndicator(entryCursor, abstractHtmlPos);
+                            Status().ChangeProgress(R.string.extractContent);
 
-                                if (isCancelRefresh())
-                                    return false;
-                                doc = Jsoup.parse(connection.getInputStream(), null, "");
-                                for (Element el : doc.getElementsByTag("meta")) {
-                                    if (el.hasAttr("content") &&
-                                            el.hasAttr("http-equiv") &&
-                                            el.attr("http-equiv").equals("refresh")) {
-                                        String s = el.attr("content");
-                                        if (s.contains("http")) {
-                                            link = s.replaceFirst("\\d+;URL=", "");
-                                            connection.disconnect();
-                                            connection = new Connection(link, OKHTTP);
-                                            doc = Jsoup.parse(connection.getInputStream(), null, "");
-                                        }
-                                        break;
+                            if (isCancelRefresh())
+                                return false;
+                            Document doc = loadPage(linkToLoad);
+                            for (Element el : doc.getElementsByTag("meta")) {
+                                if (el.hasAttr("content") &&
+                                        el.hasAttr("http-equiv") &&
+                                        el.attr("http-equiv").equals("refresh")) {
+                                    String s = el.attr("content");
+                                    if (s.contains("http")) {
+                                        link = s.replaceFirst("\\d+;URL=", "");
+                                        doc = loadPage(link);
                                     }
+                                    break;
                                 }
-                            } finally {
-                                if (connection != null)
-                                    connection.disconnect();
                             }
 
                             ClearContentStepToFile();
@@ -212,6 +210,7 @@ public final class EntryMobilizer {
                 }
             }
         }
+        mobilizeTimer.End();
         return success;
     }
 
@@ -294,6 +293,53 @@ public final class EntryMobilizer {
         if (date != null)
             values.put(DATE, date.getTime());
         Dog.v("date = " + dateText);
+    }
+
+    @NotNull
+    private static Document loadPage(@NotNull String url) throws Exception {
+        Connection connection = new Connection(url, OKHTTP);
+        try {
+            byte[] bytes = readAllBytes(connection.getInputStream());
+            int code = connection.getCode();
+            Dog.v("loadPage " + url + " code=" + code + " size=" + bytes.length);
+            if (isAntibotPage(code, bytes)) {
+                Dog.v("antibot page (HTTP " + code + "), retrying via WebView: " + url);
+                connection.disconnect();
+                connection = null;
+                String html = WebViewPageLoader.load(url, PrefUtils.getPageLoadTimeoutMs());
+                Dog.v("WebViewPageLoader returned " + html.length() + " chars for " + url
+                        + " head=" + html.substring(0, Math.min(100, html.length())).replace("\n", " ").replace("\t", " "));
+                return Jsoup.parse(html, url);
+            }
+            return Jsoup.parse(new ByteArrayInputStream(bytes), null, url);
+        } finally {
+            if (connection != null)
+                connection.disconnect();
+        }
+    }
+
+    private static boolean isAntibotPage(int code, @Nullable byte[] bytes) {
+        if (code == 401 || code == 403)
+            return true;
+        if (bytes == null || bytes.length == 0)
+            return true;
+        final int sample = Math.min(bytes.length, 4000);
+        final String head = new String(bytes, 0, sample, StandardCharsets.UTF_8);
+        return head.contains("__qrator")
+                || head.contains("qauth.js")
+                || head.contains("Just a moment")
+                || head.contains("DDoS-Guard")
+                || (bytes.length < 2000 && head.contains("challenge"));
+    }
+
+    @NotNull
+    private static byte[] readAllBytes(@NotNull InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(8192);
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) != -1)
+            out.write(buf, 0, n);
+        return out.toByteArray();
     }
 
     private static ContentResolver contentResolver() {

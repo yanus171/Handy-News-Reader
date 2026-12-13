@@ -82,6 +82,7 @@ public class PrefUtils {
     public static final String SHOW_ARTICLE_CATEGORY = "settings_show_article_category";
     //public static final String TEXT_COLOR_BRIGHTNESS = "text_color_brightness";
     public static final String MAX_IMAGE_DOWNLOAD_COUNT = "max_image_download_count";
+    public static final String PAGE_LOAD_TIMEOUT_SEC = "page_load_timeout_sec";
     private static final String MAX_IMAGE_DOWNLOAD_SIZE = "settings_max_image_download_size_kb";
     private static final String MAX_SINGLE_REFRESH_TRAFFIC = "settings_max_single_refresh_traffic_mb";
     public static final String ENTRY_MAGRINS = "entry_margins";
@@ -166,6 +167,10 @@ public class PrefUtils {
 
     public static int getImageDownloadCount() {
         return PrefUtils.getIntFromText(PrefUtils.MAX_IMAGE_DOWNLOAD_COUNT, 10);
+    }
+
+    public static int getPageLoadTimeoutMs() {
+        return PrefUtils.getIntFromText(PrefUtils.PAGE_LOAD_TIMEOUT_SEC, 10) * 1000;
     }
 
     public static int getMaxSingleRefreshTraffic() {
