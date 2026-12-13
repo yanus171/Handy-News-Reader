@@ -294,8 +294,6 @@
     <string name="settings_notifications_vibrate_description">Aktiviert das Vibrieren bei neuen Artikeln</string>
     <string name="settings_notifications_light">Benachrichtungslicht</string>
     <string name="settings_notifications_light_description">Aktiviert das Benachrichtungslicht bei neuen Artikeln</string>
-    <string name="page_up_down_90_pct">Nur 90% weiterblättern</string>
-    <string name="page_up_down_90_pct_descr">Wenn aktiviert, werden die letzten Zeilen der vorherigen Seite zu Beginn der neuen Seite angezeigt</string>
     <string name="settings_remember_last_entry">Letzten Artikel merken</string>
     <string name="settings_remeber_last_entry_description">Beim Start den zuletzt gelesenen Artikel öffnen, ansonsten die Liste ungelesener Artikel</string>
     <string name="auto_unstart_at_bottom">Automatisch aus den Favoriten entfernen, wenn gelesen</string>
