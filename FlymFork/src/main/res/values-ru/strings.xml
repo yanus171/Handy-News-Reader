@@ -300,8 +300,6 @@
     <string name="settings_notifications_vibrate_description">Включить вибрацию при новых записях</string>
     <string name="settings_notifications_light">Светодиод</string>
     <string name="settings_notifications_light_description">Мигание светодиода при появлении новых статей</string>
-    <string name="page_up_down_90_pct">Прокрутка страницы 90 %</string>
-    <string name="page_up_down_90_pct_descr">(по тапу на верх или низ экрана) Чтобы оставлять несколько строк с предыдущей страницы. Если отключено, то листается страница целиком</string>
     <string name="settings_remember_last_entry">Запоминать статью</string>
     <string name="settings_remeber_last_entry_description">Открывать последнюю просмотренную статью при запуске, иначе октывать список непрочитанных статей</string>
     <string name="auto_unstart_at_bottom">Убирать звезду по прочтении</string>
