@@ -283,8 +283,6 @@
     <string name="settings_notifications_vibrate_description">Habilitar vibração em novas entradas</string>
     <string name="settings_notifications_light">Luz</string>
     <string name="settings_notifications_light_description">Habilitar luz de notificação para novas postagens</string>
-    <string name="page_up_down_90_pct">Rolagem de página 90%</string>
-    <string name="page_up_down_90_pct_descr">Para preservar várias linhas da página anterior - se desmarcado, toda a página será rolada</string>
     <string name="settings_remember_last_entry">Lembrar último artigo</string>
     <string name="settings_remeber_last_entry_description">Abrir último artigo visualizado na inicialização, caso contrário lista de entradas não lidas</string>
     <string name="auto_unstart_at_bottom">Desmarcar favorito automaticamente quando terminar a leitura</string>
