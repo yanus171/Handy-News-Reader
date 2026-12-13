@@ -282,8 +282,6 @@
     <string name="settings_notifications_vibrate_description">Wibruj powiadamiając o nowych artykułach</string>
     <string name="settings_notifications_light">Dioda</string>
     <string name="settings_notifications_light_description">Aktywuj diodę powiadamiającą o nowych artykułach</string>
-    <string name="page_up_down_90_pct">Przewijanie o 90% wysokości strony</string>
-    <string name="page_up_down_90_pct_descr">(Poprzez tapnięcie u góry|na dole ekranu) By zachować kilka linii poprzedniej strony - jeśli niezaznaczone, będzie przewijana cała strona</string>
     <string name="settings_remember_last_entry">Pamiętaj ostatnio wyświetlany artykuł</string>
     <string name="settings_remeber_last_entry_description">Otwórz ostatnio wyświetlany artykuł po uruchomieniu - w przeciwnym razie pokaż listę nieprzeczytanych artykułów</string>
     <string name="auto_unstart_at_bottom">Usuń z Ulubionych po przeczytaniu</string>
