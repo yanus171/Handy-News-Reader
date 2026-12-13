@@ -293,8 +293,6 @@
     <string name="settings_notifications_vibrate_description">Active la vibration pour les nouveaux articles</string>
     <string name="settings_notifications_light">LED</string>
     <string name="settings_notifications_light_description">Active les notifications LED pour les nouveaux articles</string>
-    <string name="page_up_down_90_pct">Défilement de page 90%</string>
-    <string name="page_up_down_90_pct_descr">Pour préserver plusieurs lignes de la page précédente - si non cochée, la page entière défilera</string>
     <string name="settings_remember_last_entry">Se souvenir du dernier article</string>
     <string name="settings_remeber_last_entry_description">Ouvrir le dernier article consulté au démarrage, sinon la liste des entrées non lues</string>
     <string name="auto_unstart_at_bottom">Retirer automatiquement des favoris à la fin de la lecture</string>
