@@ -143,11 +143,20 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
     public EntryTapZones mTapZones = null;
     public ControlPanel mControlPanel = null;
     public EntryMenu mMenu = null;
+    /** Force full-text reload once after the entry loads (set via intent extra). */
+    public static final String FORCE_FULLTEXT_EXTRA = "FORCE_FULLTEXT";
+    private boolean mForceFullTextReload = false;
+    public void setForceFullTextReload(boolean value) {
+        mForceFullTextReload = value;
+        Dog.v( TAG, "setForceFullTextReload = " + value );
+    }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         setHasOptionsMenu( true );
         mMenu = new EntryMenu( getActivity() );
+        mForceFullTextReload = getActivity().getIntent().getBooleanExtra(FORCE_FULLTEXT_EXTRA, false);
+        Dog.v( TAG, "mForceFullTextReload = " + mForceFullTextReload );
         mOrientation = new EntryOrientation( this );
         Uri uri = getActivity().getIntent().getData();
         if ( IsExternalLink( uri ) || LocalFile.Is( uri ) )
@@ -600,6 +609,12 @@ public class EntryFragment extends /*SwipeRefresh*/Fragment implements LoaderMan
             view.loadingDataFinished();
             if ( view == GetSelectedEntryView() )
                 mOrientation.loadingDataFinished( view );
+            if ( mForceFullTextReload && view == GetSelectedEntryView()
+                    && GetSelectedEntryWebView() != null ) {
+                mForceFullTextReload = false;
+                Dog.v( TAG, "force ReloadFullText for entry " + view.mEntryId );
+                UiUtils.RunOnGuiThread( () -> GetSelectedEntryWebView().ReloadFullText() );
+            }
         }
     }
 

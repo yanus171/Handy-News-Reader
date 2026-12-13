@@ -122,8 +122,13 @@ public class EntryActivity extends BaseActivity implements Observer {
         mScreenOnKeeper = new ScreenOnKeeper();
     }
 
+    public static final String MOBILIZE_ALL_EXTRA = "MOBILIZE_ALL";
     private void setDataFrom(final Intent intent) {
         mIsNewTask = intent != null && intent.getBooleanExtra( NEW_TASK_EXTRA, false );
+        if ( intent != null && intent.getBooleanExtra( MOBILIZE_ALL_EXTRA, false ) )
+            FetcherService.Start( FetcherService.GetIntent( FetcherService.ACTION_MOBILIZE_FEEDS ), true );
+        if ( mEntryFragment != null )
+            mEntryFragment.setForceFullTextReload( intent != null && intent.getBooleanExtra( EntryFragment.FORCE_FULLTEXT_EXTRA, false ) );
 
         final String TEXT = MainApplication.getContext().getString(R.string.loadingLink) + "...";
         if (intent.getAction() != null && intent.getAction().equals(Intent.ACTION_SEND) && intent.hasExtra(Intent.EXTRA_TEXT)) {
@@ -142,7 +147,7 @@ public class EntryActivity extends BaseActivity implements Observer {
             LoadAndOpenLink(url, title, TEXT);
         }
 
-        mEntryFragment.setData(getIntent().getData());
+        mEntryFragment.setData(intent != null ? intent.getData() : null);
         resetCancelRefresh();
     }
 
