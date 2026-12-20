@@ -58,16 +58,16 @@
     </string-array>
     <!-- English -->
     <string-array name="screen_on_duration_captions">
-        <item>System Default</item>
+        <item>Стандартна</item>
         <item>30 секунд</item>
-        <item>1 minute</item>
-        <item>1.5 minutes</item>
-        <item>2 minutes</item>
-        <item>2.5 minutes</item>
-        <item>3 minutes</item>
-        <item>4 minutes</item>
-        <item>5 minutes</item>
-        <item>7 minutes</item>
+        <item>1 хвилина</item>
+        <item>1,5 хвилини</item>
+        <item>2 хвилини</item>
+        <item>2.5 хвилини</item>
+        <item>3 хвилини</item>
+        <item>4 хвилини</item>
+        <item>5 хвилин</item>
+        <item>7 хвилин</item>
         <item>10 хвилин</item>
     </string-array>
 </resources>
