@@ -180,6 +180,7 @@
     <string name="see_enclosure">Відкрити вкладення</string>
     <string name="see_link">Відкрити у браузері</string>
     <string name="cant_open_link">Не знайдено застосунку для відкриття цього посилання</string>
+    <string name="cant_open_activity">Немає застосунку для виконання цієї дії</string>
     <string name="open_enclosure">Відкрити вкладення</string>
     <string name="file">Файл</string>
     <string name="download_and_save">Завантажити та зберегти</string>
@@ -389,6 +390,7 @@
     <string name="brightness_change">Зміна яскравості</string>
     <string name="criticalErrorOccured">Виникла помилка. Надішліть цей текст розробнику</string>
     <string name="criticalErrorSending">Надіслати звіт…</string>
+    <string name="reportReadyToSend">Звіт готовий до надсилання розробнику</string>
     <string name="copyToClipboard">В буфер</string>
     <string name="sendEmail">Надіслати email</string>
     <string name="toastAppCrashed">Додаток несподівано зупинився. Будь ласка надішліть звіт розробнику</string>
